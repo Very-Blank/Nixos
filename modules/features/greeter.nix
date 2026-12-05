@@ -7,7 +7,7 @@
       ...
     }: {
       options = {
-        core = {
+        features = {
           greeter = {
             users = lib.mkOption {
               type = lib.types.attrsOf lib.types.nonEmptyStr;
@@ -19,7 +19,7 @@
       };
 
       config = let
-        cfg = config.core.greeter;
+        cfg = config.features.greeter;
       in {
         services = {
           getty = {

@@ -133,6 +133,22 @@
   };
 
   flake = {
+    userModules.zshPersistent = user: {
+      preservation = {
+        preserveAt."/persistent" = {
+          users.${user} = {
+            directories = [
+              ".local/share/zoxide"
+            ];
+
+            files = [
+              ".zsh_history"
+            ];
+          };
+        };
+      };
+    };
+
     configOptions.zsh = {
       lib,
       pkgs,

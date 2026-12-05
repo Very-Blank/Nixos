@@ -18,11 +18,14 @@
     nixosModules.hermes = {
       imports = with self.nixosModules; [
         networking
+        greeter
         bluetooth
         battery
         tuxedo
         audio
         blank
+        blankGreeter
+        blankPersistent
       ];
 
       core = {

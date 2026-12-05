@@ -19,7 +19,10 @@
       imports = with self.nixosModules; [
         networking
         audio
+        greeter
         blank
+        blankPersistent
+        blankGreeter
 
         mullvad
         mullvadPersistent
