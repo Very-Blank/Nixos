@@ -110,13 +110,6 @@
         ];
       };
 
-      services.mullvad-vpn = {
-        enable = true;
-        gui = {
-          enable = true;
-        };
-      };
-
       core = {
         greeter = {
           users.${user} = let

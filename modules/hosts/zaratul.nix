@@ -20,6 +20,9 @@
         networking
         audio
         blank
+
+        mullvad
+        mullvadPersistent
       ];
 
       core = {
