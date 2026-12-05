@@ -4,7 +4,7 @@
 - [X] Impermanence.
 - [X] Remove Home manager.
 - [X] Disko.
-- [ ] Better secrets handeling.
+- [X] Better secrets handeling.
 
 ## Server
 

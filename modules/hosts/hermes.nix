@@ -24,8 +24,6 @@
         tuxedo
         audio
         blank
-        blankGreeter
-        blankPersistent
       ];
 
       core = {

@@ -21,11 +21,7 @@
         audio
         greeter
         blank
-        blankPersistent
-        blankGreeter
-
         mullvad
-        mullvadPersistent
       ];
 
       core = {

@@ -4,6 +4,14 @@
   in {
     nixosModules = {
       ${user} = {
+        imports = [
+          self.nixosModules."${user}Base"
+          self.nixosModules."${user}Greeter"
+          self.nixosModules."${user}Persistent"
+        ];
+      };
+
+      "${user}Base" = {
         lib,
         pkgs,
         config,
@@ -99,32 +107,6 @@
         environment.pathsToLink = ["/share/zsh"];
       };
 
-      "${user}Persistent" = {
-        imports = map (m: m user) (with self.userModules; [
-          librewolfPersistent
-          steamPersistent
-          audioPersistent
-          zshPersistent
-        ]);
-
-        preservation = {
-          preserveAt."/persistent" = {
-            users.${user} = {
-              directories = [
-                "Nix"
-                "Projects"
-                "Nextcloud"
-                "Downloads"
-                "Pictures"
-                ".local/share/keyrings"
-                ".local/share/Nextcloud"
-                ".ssh"
-              ];
-            };
-          };
-        };
-      };
-
       "${user}Greeter" = {
         lib,
         pkgs,
@@ -161,6 +143,32 @@
         };
 
         systemd.packages = [niri];
+      };
+
+      "${user}Persistent" = {
+        imports = map (m: m user) (with self.userModules; [
+          librewolfPersistent
+          steamPersistent
+          audioPersistent
+          zshPersistent
+        ]);
+
+        preservation = {
+          preserveAt."/persistent" = {
+            users.${user} = {
+              directories = [
+                "Nix"
+                "Projects"
+                "Nextcloud"
+                "Downloads"
+                "Pictures"
+                ".local/share/keyrings"
+                ".local/share/Nextcloud"
+                ".ssh"
+              ];
+            };
+          };
+        };
       };
     };
   };

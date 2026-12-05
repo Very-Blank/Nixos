@@ -1,21 +1,30 @@
-{
+{self, ...}: {
   flake = {
-    nixosModules.mullvad = {
-      services.mullvad-vpn = {
-        enable = true;
+    nixosModules = {
+      mullvad = {
+        imports = [
+          self.nixosModules.mullvadBase
+          self.nixosModules.mullvadPersistent
+        ];
+      };
 
-        gui = {
+      mullvadBase = {
+        services.mullvad-vpn = {
           enable = true;
+
+          gui = {
+            enable = true;
+          };
         };
       };
-    };
 
-    nixosModules.mullvadPersistent = {
-      preservation = {
-        preserveAt."/persistent" = {
-          directories = [
-            "/etc/mullvad-vpn"
-          ];
+      mullvadPersistent = {
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              "/etc/mullvad-vpn"
+            ];
+          };
         };
       };
     };
