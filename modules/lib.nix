@@ -16,7 +16,6 @@
               self.nixosModules.defaults
               self.nixosModules.host
               self.nixosModules.unfree
-              self.nixosModules.greeter
               self.nixosModules.boot
               self.nixosModules.services
               inputs.hjem.nixosModules.default
