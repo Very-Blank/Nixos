@@ -128,7 +128,7 @@
           };
         };
       in {
-        core = {
+        features = {
           greeter = {
             users.${user} = let
               niri-session = pkgs.writeShellScript "niri-session" ''
@@ -143,6 +143,7 @@
         };
 
         systemd.packages = [niri];
+        xdg.portal.configPackages = [niri];
       };
 
       "${user}Persistent" = {
