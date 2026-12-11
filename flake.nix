@@ -47,7 +47,10 @@
       flake = false;
     };
 
-    niri-nix.url = "git+https://codeberg.org/BANanaD3V/niri-nix";
+    niri-nix = {
+      url = "git+https://codeberg.org/BANanaD3V/niri-nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
 
     niri = {
       url = "github:niri-wm/niri";

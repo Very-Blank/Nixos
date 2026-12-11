@@ -38,12 +38,23 @@
   };
 
   flake = {
-    configOptions.git = {lib, ...}: {
+    configOptions.git = {
+      lib,
+      pkgs,
+      config,
+      ...
+    }: {
       options = {
         core = {
           editor = lib.mkOption {
             type = lib.types.nullOr lib.types.nonEmptyStr;
             default = null;
+          };
+
+          pager = lib.mkOption {
+            type = lib.types.package;
+            readOnly = true;
+            default = pkgs.delta;
           };
         };
 
@@ -58,6 +69,31 @@
           rebase = lib.mkOption {
             type = lib.types.bool;
             default = false;
+          };
+        };
+
+        interactive = {
+          diffFilter = lib.mkOption {
+            type = lib.types.nonEmptyStr;
+            default = "${lib.getExe config.core.pager} --color-only";
+            readOnly = true;
+          };
+        };
+
+        delta = {
+          navigate =
+            lib.mkEnableOption "Whether or not to enable navigation"
+            // {
+              default = true;
+              readOnly = true;
+            };
+        };
+
+        merge = {
+          conflictStyle = lib.mkOption {
+            type = lib.types.nonEmptyStr;
+            readOnly = true;
+            default = "zdiff3";
           };
         };
 
