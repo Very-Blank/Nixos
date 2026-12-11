@@ -185,7 +185,7 @@
           default = {
             package = pkgs.bibata-cursors;
             theme = "Bibata-Modern-Classic";
-            size = 13;
+            size = 16;
           };
         };
 

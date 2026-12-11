@@ -13,7 +13,7 @@
           lib.generators.toGitINI (
             lib.filterAttrs (_: section: section != {}) (
               lib.mapAttrs (_: lib.filterAttrs (_: value: value != null)) {
-                inherit (cfg) core init pull user;
+                inherit (cfg) core init pull interactive delta merge user;
               }
             )
           )
@@ -52,9 +52,9 @@
           };
 
           pager = lib.mkOption {
-            type = lib.types.package;
+            type = lib.types.nonEmptyStr;
             readOnly = true;
-            default = pkgs.delta;
+            default = lib.getExe pkgs.delta;
           };
         };
 
@@ -75,7 +75,7 @@
         interactive = {
           diffFilter = lib.mkOption {
             type = lib.types.nonEmptyStr;
-            default = "${lib.getExe config.core.pager} --color-only";
+            default = "${config.core.pager} --color-only";
             readOnly = true;
           };
         };
