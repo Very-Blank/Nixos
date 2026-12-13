@@ -13,7 +13,7 @@
           lib.generators.toGitINI (
             lib.filterAttrs (_: section: section != {}) (
               lib.mapAttrs (_: lib.filterAttrs (_: value: value != null)) {
-                inherit (cfg) core init pull interactive delta merge user;
+                inherit (cfg) core pager init pull user;
               }
             )
           )
@@ -41,7 +41,6 @@
     configOptions.git = {
       lib,
       pkgs,
-      config,
       ...
     }: {
       options = {
@@ -50,11 +49,25 @@
             type = lib.types.nullOr lib.types.nonEmptyStr;
             default = null;
           };
+        };
 
-          pager = lib.mkOption {
+        pager = {
+          diff = lib.mkOption {
             type = lib.types.nonEmptyStr;
             readOnly = true;
-            default = lib.getExe pkgs.delta;
+            default = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.delta}";
+          };
+
+          show = lib.mkOption {
+            type = lib.types.nonEmptyStr;
+            readOnly = true;
+            default = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.delta}";
+          };
+
+          log = lib.mkOption {
+            type = lib.types.nonEmptyStr;
+            readOnly = true;
+            default = "${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.delta}";
           };
         };
 
@@ -69,31 +82,6 @@
           rebase = lib.mkOption {
             type = lib.types.bool;
             default = false;
-          };
-        };
-
-        interactive = {
-          diffFilter = lib.mkOption {
-            type = lib.types.nonEmptyStr;
-            default = "${config.core.pager} --color-only";
-            readOnly = true;
-          };
-        };
-
-        delta = {
-          navigate =
-            lib.mkEnableOption "Whether or not to enable navigation"
-            // {
-              default = true;
-              readOnly = true;
-            };
-        };
-
-        merge = {
-          conflictStyle = lib.mkOption {
-            type = lib.types.nonEmptyStr;
-            readOnly = true;
-            default = "zdiff3";
           };
         };
 
