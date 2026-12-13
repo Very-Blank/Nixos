@@ -4,30 +4,19 @@ Potential Nix / NixOS improvements to evaluate later.
 
 ## Rebuilding, Output & Diffs
 
-- [ ] `nh` (`programs.nh.enable = true`) — `nh os switch -a` wrapper with `nom` build tree, `dix` closure diff, confirmation prompt, and `nh clean` GC.
 - [ ] `nix-output-monitor` (`nom`) — live dependency tree & progress UI for `nixos-rebuild` / `nix build`.
 - [ ] `nvd` or `dix` via `system.activationScripts.diff` — print package version/size diff on plain `nixos-rebuild switch`.
-- [ ] `nixos-rebuild-ng` — official Python rewrite of `nixos-rebuild`.
 - [ ] `nix-fast-build` — parallel evaluation & building across flake outputs/hosts.
 
 ## Nix Daemon, Store & Build QoL
 
 - [ ] `documentation.man.cache.enable = false` — skip slow `mandb` cache regeneration on every rebuild.
-- [ ] `nix.gc.persistent = true` — catch missed weekly GC runs on next boot (especially for laptops).
-- [ ] `nix.registry.nixpkgs.flake = inputs.nixpkgs` + `nix.channel.enable = false` — pin `nix run nixpkgs#...` to the system's flake nixpkgs and disable legacy channels.
-- [ ] `nix.settings.auto-optimise-store = true` (or `nix.optimise.automatic = true`) — deduplicate `/nix/store` via hardlinks.
-- [ ] Extra binary caches (`https://nix-community.cachix.org`, `https://niri-nix.cachix.org`) — avoid building community/niri packages from source.
 - [ ] `Lix` (`nix.package = pkgs.lixPackageSets.stable.lix`) — drop-in Nix fork with clearer evaluation error messages and faster eval.
 - [ ] `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` — transparent ARM cross-builds/checks via QEMU.
 - [ ] Server `nix-daemon` OOM guard — `MemoryHigh`/`MemoryMax` on `systemd.services.nix-daemon` + `TMPDIR = "/nix/tmp"` with `systemd.tmpfiles.rules`.
 - [ ] Dedicated `nixremote` remote-builder module (system user + SSH pubkey + signing key) so a desktop can build for laptops/servers.
 - [ ] `system.autoUpgrade` for servers — scheduled flake pulls with `randomizedDelaySec`, `allowReboot`, and `rebootWindow`.
 - [ ] `nixpkgs-multiverse` (`fzakaria/nixpkgs-multiverse`) — pin individual packages to specific versions without extra `nixpkgs` inputs.
-
-## Linting & Formatting
-
-- [ ] `deadnix` — catch unused bindings, args, and imports alongside `statix` in `system.checks`.
-- [ ] `treefmt-nix` (or `perSystem.formatter` with `alejandra`/`nixfmt`) — unified `nix fmt` + flake check.
 
 ## Shell & CLI TUIs
 
