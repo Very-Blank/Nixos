@@ -1,0 +1,52 @@
+[tack]
+recomposable = true
+
+[shorturls]
+my = "github:Very-Blank/{path}"
+
+[all_follow]
+nixpkgs = "nixpkgs"
+
+[inputs.system.nixpkgs]
+url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
+
+[inputs.system.import-tree]
+url = "github:denful/import-tree"
+
+[inputs.system.sops-nix]
+url = "github:Mic92/sops-nix"
+
+[inputs.system.preservation]
+url = "github:nix-community/preservation"
+
+[inputs.system.disko]
+url = "github:nix-community/disko"
+
+[inputs.system.hjem]
+url = "github:feel-co/hjem"
+
+[inputs.desktop.niri]
+url = "github:niri-wm/niri"
+
+[inputs.desktop.niri-nix]
+url = "git+https://codeberg.org/BANanaD3V/niri-nix"
+
+[inputs.desktop.firefox-addons]
+url = "gitlab:rycee/nur-expressions"
+dir = "pkgs/firefox-addons"
+
+[inputs.desktop.quickshell]
+url = "my:QuickShellBar"
+
+[inputs.desktop.firefox-gnome-theme]
+url = "github:rafaelmardojai/firefox-gnome-theme"
+type = "fetch"
+
+[inputs.personal.colors]
+url = "my:colors"
+
+[inputs.personal.sefirah]
+url = "my:Sefirah"
+
+[inputs.personal.nixnvim]
+url = "my:NixNvim"

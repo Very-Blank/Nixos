@@ -1,4 +1,4 @@
-{
+{inputs, ...}: {
   flake = {
     nixosModules.defaults = {
       lib,
@@ -24,6 +24,7 @@
       programs = {
         nano.enable = false;
         vim.enable = true;
+        tack.enable = true;
       };
 
       environment = {
@@ -38,12 +39,27 @@
       };
 
       nix = {
-        settings.experimental-features = [
-          "nix-command"
-          "flakes"
-        ];
+        registry = {
+          nixpkgs = {
+            flake = inputs.nixpkgs;
+          };
+        };
+
+        channel = {
+          enable = false;
+        };
+
+        settings = {
+          experimental-features = [
+            "nix-command"
+            "flakes"
+          ];
+
+          auto-optimise-store = true;
+        };
 
         gc = {
+          persistent = true;
           automatic = true;
           dates = "weekly";
           options = "--delete-older-than 2d";
@@ -58,7 +74,15 @@
             pkgs.runCommand "statix-check" {
               nativeBuildInputs = [pkgs.statix];
             } ''
-              statix check ${../..}
+              statix check -c ${../..} ${../..}
+              touch $out
+            ''
+          )
+          (
+            pkgs.runCommand "deadnix-check" {
+              nativeBuildInputs = [pkgs.deadnix];
+            } ''
+              deadnix ${../..} --fail
               touch $out
             ''
           )

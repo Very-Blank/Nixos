@@ -100,7 +100,7 @@
 
         users.users =
           lib.mapAttrs
-          (name: value: {openssh.authorizedKeys.keys = value.authorizedKeys;})
+          (_: value: {openssh.authorizedKeys.keys = value.authorizedKeys;})
           cfg.users;
 
         networking.firewall.allowedTCPPorts = [cfg.port];

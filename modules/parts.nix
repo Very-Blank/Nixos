@@ -1,6 +1,140 @@
-{lib, ...}: {
+{
+  lib,
+  config,
+  inputs,
+  ...
+}: let
+  perSystemAttrs = {
+    packages = null;
+    legacyPackages = null;
+    apps = null;
+    checks = null;
+    devShells = null;
+    formatter = null;
+  };
+
+  perSystemEvaluated = lib.genAttrs config.systems (system: let
+    pkgs = inputs.nixpkgs.legacyPackages.${system};
+
+    inputs' =
+      lib.mapAttrs (
+        _: flake:
+          lib.mapAttrs (attr: _: flake.${attr}.${system}) (
+            lib.filterAttrs (attr: _: flake ? ${attr} && flake.${attr} ? ${system}) perSystemAttrs
+          )
+      )
+      inputs;
+  in
+    (lib.evalModules {
+      specialArgs = {
+        inherit pkgs system inputs';
+      };
+      modules = [
+        {
+          options = {
+            packages = lib.mkOption {
+              type = lib.types.lazyAttrsOf lib.types.package;
+              default = {};
+            };
+
+            checks = lib.mkOption {
+              type = lib.types.lazyAttrsOf lib.types.package;
+              default = {};
+            };
+
+            devShells = lib.mkOption {
+              type = lib.types.lazyAttrsOf lib.types.package;
+              default = {};
+            };
+
+            apps = lib.mkOption {
+              type = lib.types.lazyAttrsOf (lib.types.attrsOf lib.types.anything);
+              default = {};
+            };
+
+            formatter = lib.mkOption {
+              type = lib.types.nullOr lib.types.package;
+              default = null;
+            };
+          };
+        }
+        config.perSystem
+      ];
+    }).config);
+
+  transpose = attr:
+    lib.filterAttrs (_: v: v != {} && v != null) (
+      lib.mapAttrs (_: ps: ps.${attr}) perSystemEvaluated
+    );
+in {
   options = {
+    systems = lib.mkOption {
+      type = lib.types.listOf lib.types.nonEmptyStr;
+      default = [];
+      description = "Systems for which perSystem outputs are generated.";
+    };
+
+    perSystem = lib.mkOption {
+      type = lib.types.deferredModule;
+      default = {};
+      description = "Per-system module evaluated for each system in `systems`.";
+    };
+
     flake = {
+      nixosConfigurations = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.raw;
+        default = {};
+        description = "NixOS system configurations.";
+      };
+
+      nixosModules = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.deferredModule;
+        default = {};
+        description = "NixOS modules.";
+      };
+
+      packages = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.package);
+        default = {};
+        description = "Per-system packages.";
+      };
+
+      checks = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.package);
+        default = {};
+        description = "Per-system checks.";
+      };
+
+      devShells = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf lib.types.package);
+        default = {};
+        description = "Per-system development shells.";
+      };
+
+      apps = lib.mkOption {
+        type = lib.types.lazyAttrsOf (lib.types.lazyAttrsOf (lib.types.attrsOf lib.types.anything));
+        default = {};
+        description = "Per-system apps.";
+      };
+
+      formatter = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.package;
+        default = {};
+        description = "Per-system formatters.";
+      };
+
+      lib = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.raw;
+        default = {};
+        description = "Helper library functions.";
+      };
+
+      globals = lib.mkOption {
+        type = lib.types.lazyAttrsOf lib.types.raw;
+        default = {};
+        description = "Shared global values (e.g. theme).";
+      };
+
       userModules = lib.mkOption {
         type = lib.types.lazyAttrsOf (lib.types.functionTo lib.types.deferredModule);
         default = {};
@@ -34,5 +168,13 @@
       "x86_64-darwin"
       "aarch64-darwin"
     ];
+
+    flake = {
+      packages = lib.mkDefault (transpose "packages");
+      checks = lib.mkDefault (transpose "checks");
+      devShells = lib.mkDefault (transpose "devShells");
+      apps = lib.mkDefault (transpose "apps");
+      formatter = lib.mkDefault (transpose "formatter");
+    };
   };
 }
