@@ -23,6 +23,7 @@
 
       programs = {
         nano.enable = false;
+        nh.enable = true;
         vim.enable = true;
         tack.enable = true;
       };

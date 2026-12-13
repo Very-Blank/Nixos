@@ -94,7 +94,8 @@
           availableKernelModules = ["vmd" "xhci_pci" "ahci" "nvme" "usbhid" "usb_storage" "sd_mod"];
           kernelModules = [];
         };
-        kernelModules = ["kvm-intel"];
+
+        kernelModules = ["kvm-intel" "ntsync"];
         extraModulePackages = [];
       };
 
