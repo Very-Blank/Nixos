@@ -25,6 +25,9 @@ url = "github:nix-community/disko"
 [inputs.system.hjem]
 url = "github:feel-co/hjem"
 
+[inputs.tools.nixnvim]
+url = "my:NixNvim"
+
 [inputs.desktop.niri]
 url = "github:niri-wm/niri"
 
@@ -47,6 +50,3 @@ url = "my:colors"
 
 [inputs.personal.sefirah]
 url = "my:Sefirah"
-
-[inputs.personal.nixnvim]
-url = "my:NixNvim"
