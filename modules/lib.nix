@@ -49,7 +49,7 @@
 
                 config = {
                   _module.args = {
-                    pkgs = pkgs;
+                    inherit pkgs;
                   };
                 };
               }

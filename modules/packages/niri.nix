@@ -42,7 +42,7 @@
         Comment=Default cursor theme
         Inherits=${cfg.cursor.theme}
       '';
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "niri";
       paths = [niri-package];
       buildInputs = [pkgs.makeWrapper];
@@ -62,7 +62,7 @@
       meta = {
         mainProgram = "niri";
       };
-    })) {};
+    }) {};
   };
 
   flake = {
@@ -429,7 +429,7 @@
                     y = settings.position.y;
                   };
 
-                  scale = settings.scale;
+                  inherit (settings) scale;
                 }
                 // lib.optionalAttrs settings.main {
                   focus-at-startup = [];

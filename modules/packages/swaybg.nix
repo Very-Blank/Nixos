@@ -6,7 +6,7 @@
   }: {
     packages.swaybg = lib.makeOverridable (module: let
       cfg = self.lib.evalConfig pkgs self.configOptions.swaybg module;
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "swaybg";
       paths = [pkgs.swaybg];
       buildInputs = [pkgs.makeWrapper];
@@ -18,7 +18,7 @@
       meta = {
         mainProgram = "swaybg";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

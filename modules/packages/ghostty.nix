@@ -63,7 +63,7 @@
             ${lib.getExe pkgs.ghostty} +validate-config --config-file=$target
           '';
         };
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "ghostty";
       paths = [pkgs.ghostty];
       buildInputs = [pkgs.makeWrapper];
@@ -77,7 +77,7 @@
       meta = {
         mainProgram = "ghostty";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

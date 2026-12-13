@@ -54,7 +54,7 @@
           cp $gschemaPath $out/waybar.gschema.override
           glib-compile-schemas --strict $out
         '';
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "waybar";
       paths = [pkgs.waybar];
       buildInputs = [pkgs.makeWrapper];
@@ -71,7 +71,7 @@
       meta = {
         mainProgram = "waybar";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

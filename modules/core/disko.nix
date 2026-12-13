@@ -132,7 +132,7 @@
                           content = {
                             type = "filesystem";
                             format = "ext4";
-                            mountpoint = opts.mountpoint;
+                            inherit (opts) mountpoint;
                             mountOptions = ["noatime" "nofail"];
                           };
                         };

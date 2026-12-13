@@ -115,7 +115,7 @@
           path = zshenv;
         }
       ];
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "zsh";
       paths = [pkgs.zsh];
       buildInputs = [pkgs.makeWrapper];
@@ -129,7 +129,7 @@
       meta = {
         mainProgram = "zsh";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

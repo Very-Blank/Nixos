@@ -8,7 +8,7 @@
       };
 
       configOptions = lib.mkOption {
-        type = lib.types.lazyAttrsOf (lib.types.deferredModule);
+        type = lib.types.lazyAttrsOf lib.types.deferredModule;
         default = {};
         description = "Nixos options that are used for example configuring packages.";
       };

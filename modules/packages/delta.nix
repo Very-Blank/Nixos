@@ -28,7 +28,7 @@
           path = configFile;
         }
       ];
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "delta";
       paths = [pkgs.delta];
       buildInputs = [pkgs.makeWrapper];
@@ -41,7 +41,7 @@
       meta = {
         mainProgram = "delta";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

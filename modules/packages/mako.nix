@@ -47,7 +47,7 @@
           cfg.font.package
         ];
       };
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "mako";
       paths = [pkgs.mako];
       buildInputs = [pkgs.makeWrapper];
@@ -60,7 +60,7 @@
       meta = {
         mainProgram = "mako";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

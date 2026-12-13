@@ -35,7 +35,7 @@
       path =
         lib.optional (cfg.packages != [])
         "--suffix PATH : ${lib.makeBinPath cfg.packages}";
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "agy";
       paths = [cfg.package];
       nativeBuildInputs = [pkgs.makeWrapper];
@@ -47,7 +47,7 @@
       meta = {
         mainProgram = "agy";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

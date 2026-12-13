@@ -49,7 +49,7 @@
         config = {
           assertions = [
             {
-              assertion = let wrapper = config.services.borgbackup.jobs."vaultwarden".wrapper; in (wrapper != null || wrapper != "");
+              assertion = let wrapper = config.services.borgbackup.jobs."vaultwarden".wrapper; in wrapper != null || wrapper != "";
               message = ''
                 The wrapper is is needed for restore commands,
                 it also makes things a lot easier.
@@ -127,7 +127,7 @@
                   passCommand = borg.encryption.passCommand;
                 };
 
-                environment = borg.environment;
+                inherit (borg) environment;
 
                 privateTmp = true;
 

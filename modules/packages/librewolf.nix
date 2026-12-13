@@ -8,8 +8,7 @@
     pkgs,
     inputs',
     ...
-  }: let
-  in {
+  }: {
     packages.librewolf = lib.makeOverridable (module: let
       cfg = self.lib.evalConfig pkgs self.configOptions.librewolf module;
 
@@ -141,7 +140,7 @@
           {"*".installation_mode = "blocked";}
           // lib.listToAttrs (map (extension: {
               name = addons.${extension.name}.addonId;
-              value = forceInstall (addons.${extension.name});
+              value = forceInstall addons.${extension.name};
             })
             cfg.extensions)
           // {

@@ -124,7 +124,7 @@
           cfg.font.package
         ];
       };
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "anyrun";
       paths = [pkgs.anyrun];
       buildInputs = [pkgs.makeWrapper];
@@ -137,7 +137,7 @@
       meta = {
         mainProgram = "anyrun";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

@@ -20,7 +20,7 @@
           ${lib.getExe' pkgs.openssh "ssh"} -T -G -F $target localhost > /dev/null
         '';
       };
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "ssh";
       paths = [pkgs.openssh];
       buildInputs = [pkgs.makeWrapper];
@@ -32,7 +32,7 @@
       meta = {
         mainProgram = "ssh";
       };
-    })) {};
+    }) {};
   };
 
   flake = {

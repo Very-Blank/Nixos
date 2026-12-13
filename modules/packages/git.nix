@@ -22,7 +22,7 @@
           ${lib.getExe pkgs.git} config --file $target --list > /dev/null
         '';
       };
-    in (pkgs.symlinkJoin {
+    in pkgs.symlinkJoin {
       name = "git";
       paths = [pkgs.git];
       buildInputs = [pkgs.makeWrapper];
@@ -34,7 +34,7 @@
       meta = {
         mainProgram = "git";
       };
-    })) {};
+    }) {};
   };
 
   flake = {
