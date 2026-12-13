@@ -52,6 +52,17 @@
 
       system = {
         stateVersion = "26.11";
+
+        checks = [
+          (
+            pkgs.runCommand "statix-check" {
+              nativeBuildInputs = [pkgs.statix];
+            } ''
+              statix check ${../..}
+              touch $out
+            ''
+          )
+        ];
       };
     };
   };
