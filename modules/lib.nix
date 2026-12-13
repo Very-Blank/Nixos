@@ -40,6 +40,7 @@
                       }
                     ];
                   };
+
                   warnings = lib.mkOption {
                     type = lib.types.listOf lib.types.str;
                     internal = true;

@@ -7,10 +7,12 @@
     };
     inherit (inputs.nixpkgs) lib;
   in
-    lib.filterAttrs (_: v: v != {}) (lib.evalModules {
+    lib.filterAttrs (_: v: v != {})
+    (lib.evalModules {
       specialArgs = {
         inherit inputs self;
       };
+
       modules = [
         (inputs.import-tree ./modules)
       ];
