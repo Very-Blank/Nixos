@@ -4,30 +4,15 @@ Potential Nix / NixOS improvements to evaluate later.
 
 ## Rebuilding, Output & Diffs
 
-- [ ] `nix-output-monitor` (`nom`) — live dependency tree & progress UI for `nixos-rebuild` / `nix build`.
-- [ ] `nvd` or `dix` via `system.activationScripts.diff` — print package version/size diff on plain `nixos-rebuild switch`.
 - [ ] `nix-fast-build` — parallel evaluation & building across flake outputs/hosts.
 
 ## Nix Daemon, Store & Build QoL
 
-- [ ] `documentation.man.cache.enable = false` — skip slow `mandb` cache regeneration on every rebuild.
-- [ ] `Lix` (`nix.package = pkgs.lixPackageSets.stable.lix`) — drop-in Nix fork with clearer evaluation error messages and faster eval.
-- [ ] `boot.binfmt.emulatedSystems = [ "aarch64-linux" ]` — transparent ARM cross-builds/checks via QEMU.
-- [ ] Server `nix-daemon` OOM guard — `MemoryHigh`/`MemoryMax` on `systemd.services.nix-daemon` + `TMPDIR = "/nix/tmp"` with `systemd.tmpfiles.rules`.
-- [ ] Dedicated `nixremote` remote-builder module (system user + SSH pubkey + signing key) so a desktop can build for laptops/servers.
 - [ ] `system.autoUpgrade` for servers — scheduled flake pulls with `randomizedDelaySec`, `allowReboot`, and `rebootWindow`.
-- [ ] `nixpkgs-multiverse` (`fzakaria/nixpkgs-multiverse`) — pin individual packages to specific versions without extra `nixpkgs` inputs.
 
 ## Shell & CLI TUIs
 
 - [ ] `nix-your-shell` — make `nix-shell` and `nix develop` launch wrapped `zsh` instead of bare `bash`.
-- [ ] `nix-search-tv` — fast terminal fuzzy finder for nixpkgs and NixOS options with live previews.
-- [ ] `nix-inspect` — Vim-keybound TUI for browsing evaluated NixOS configs / flake outputs.
-- [ ] `nix-melt` — ranger-style TUI for inspecting `flake.lock` input trees.
-- [ ] `nix-tree` & `nix-du` — inspect system closure dependencies and `/nix/store` disk usage / GC roots.
-- [ ] `nix-diff` — diff two `.drv` files to see why a derivation unexpectedly rebuilt.
-- [ ] `comma` + `nix-index-database` — run any nixpkgs binary on the fly (`, <cmd>`) and search file ownership (`nix-locate`).
-- [ ] `nix-direnv` + `direnv` — auto-load project `flake.nix` devShells on `cd` and protect them from GC.
 
 ## Performance, Hardware & System
 
@@ -46,7 +31,6 @@ Potential Nix / NixOS improvements to evaluate later.
 
 ## Gaming
 
-- [ ] `boot.kernelModules = [ "ntsync" ]` — kernel-level Windows NT sync primitives for Proton/Wine.
 - [ ] `programs.gamemode.enable = true` & `programs.gamescope = { enable = true; capSysNice = true; }`.
 - [ ] `swapless` wrapper (`systemd-run --user -p MemorySwapMax=0 -p MemoryZSwapMax=0 ...`) — stop latency-sensitive games from paging to swap.
 - [ ] Wayland Instant Replay — `programs.gpu-screen-recorder` rolling buffer + Niri bind (`Mod+P`) with `ffmpeg` audio track merge and `notify-send`.
