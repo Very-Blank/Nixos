@@ -4,67 +4,68 @@
   inputs,
   ...
 }: let
-  perSystemAttrs = {
-    packages = null;
-    legacyPackages = null;
-    apps = null;
-    checks = null;
-    devShells = null;
-    formatter = null;
-  };
+  transpose = attribute:
+    lib.filterAttrs (_: value: value != {} && value != null) (
+      lib.mapAttrs (_: perSystem: perSystem.${attribute})
+      (
+        lib.genAttrs
+        config.systems (system: let
+          pkgs = inputs.nixpkgs.legacyPackages.${system};
 
-  perSystemEvaluated = lib.genAttrs config.systems (system: let
-    pkgs = inputs.nixpkgs.legacyPackages.${system};
+          inputs' =
+            lib.mapAttrs (
+              _: flake:
+                lib.mapAttrs (attr: _: flake.${attr}.${system}) (
+                  lib.filterAttrs (attr: _: flake ? ${attr} && flake.${attr} ? ${system}) {
+                    packages = null;
+                    legacyPackages = null;
+                    apps = null;
+                    checks = null;
+                    devShells = null;
+                    formatter = null;
+                  }
+                )
+            )
+            inputs;
+        in
+          (lib.evalModules {
+            specialArgs = {
+              inherit pkgs system inputs';
+            };
 
-    inputs' =
-      lib.mapAttrs (
-        _: flake:
-          lib.mapAttrs (attr: _: flake.${attr}.${system}) (
-            lib.filterAttrs (attr: _: flake ? ${attr} && flake.${attr} ? ${system}) perSystemAttrs
-          )
+            modules = [
+              {
+                options = {
+                  packages = lib.mkOption {
+                    type = lib.types.lazyAttrsOf lib.types.package;
+                    default = {};
+                  };
+
+                  checks = lib.mkOption {
+                    type = lib.types.lazyAttrsOf lib.types.package;
+                    default = {};
+                  };
+
+                  devShells = lib.mkOption {
+                    type = lib.types.lazyAttrsOf lib.types.package;
+                    default = {};
+                  };
+
+                  apps = lib.mkOption {
+                    type = lib.types.lazyAttrsOf (lib.types.attrsOf lib.types.anything);
+                    default = {};
+                  };
+
+                  formatter = lib.mkOption {
+                    type = lib.types.nullOr lib.types.package;
+                    default = null;
+                  };
+                };
+              }
+              config.perSystem
+            ];
+          }).config)
       )
-      inputs;
-  in
-    (lib.evalModules {
-      specialArgs = {
-        inherit pkgs system inputs';
-      };
-      modules = [
-        {
-          options = {
-            packages = lib.mkOption {
-              type = lib.types.lazyAttrsOf lib.types.package;
-              default = {};
-            };
-
-            checks = lib.mkOption {
-              type = lib.types.lazyAttrsOf lib.types.package;
-              default = {};
-            };
-
-            devShells = lib.mkOption {
-              type = lib.types.lazyAttrsOf lib.types.package;
-              default = {};
-            };
-
-            apps = lib.mkOption {
-              type = lib.types.lazyAttrsOf (lib.types.attrsOf lib.types.anything);
-              default = {};
-            };
-
-            formatter = lib.mkOption {
-              type = lib.types.nullOr lib.types.package;
-              default = null;
-            };
-          };
-        }
-        config.perSystem
-      ];
-    }).config);
-
-  transpose = attr:
-    lib.filterAttrs (_: v: v != {} && v != null) (
-      lib.mapAttrs (_: ps: ps.${attr}) perSystemEvaluated
     );
 in {
   options = {
