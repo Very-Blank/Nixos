@@ -1,4 +1,2 @@
-zeus.qcow2
-result
-zaratul.qcow2
-hermes.qcow2
+result/
+*.qcow2
