@@ -1,18 +1,18 @@
 keys:
-  - &hermes age13ltmy9wkmzfpw2qaak30xucq9d0hg7cklaq4pak287fup8z4xe2qvfrat8
-  - &ouroboros age1q3y7cxkfw4t7ez2jmumh8ue8af0s7ttmvvph73zluazqvvdwx5lqr90hmy
-  - &zaratul age1nrcqjdyert8sm4ug9g33tyhhp74n79wuda0p4kftyll5temgudwqd2vcpr
+  # - &hermes age13ltmy9wkmzfpw2qaak30xucq9d0hg7cklaq4pak287fup8z4xe2qvfrat8
+  # - &ouroboros age1q3y7cxkfw4t7ez2jmumh8ue8af0s7ttmvvph73zluazqvvdwx5lqr90hmy
+  - &zaratul age1pq1ruun2zkmgcygepu8qf5zl453zmuvxcrq02yjrtfeyf2dpajhzqwx38lcfjydslcpw4lw0k6wyzz2360mnuyhq69zwkmgu8qql9mz7edxrqrr8j9r8pz2w5fwzaruc6yej0078nem83drx3z53qz326mvwy0vyk8dm2vzgp6uryrv388jtd9xc4mpnsgmqctes4qygdu6eq0hsgvptgtga6x22efkm7tsplvag367r927hkzd45yfqcz3cd5cga5mezghw54cd44yck7rvjdpr05zzcnza65kf0mzn9jk4hmpq8842u6yug2x3r2y9kt3z3huedyld2ksv9e7gm6tguvsevnj9p678xptykmclq22vt36ypvqspf7uwy98kdac9ef8wujek0aqcfyw0zdcvs348nrwxlpkn2ynrxtj5dc2knlwd2raqt5cjjmwzj2yhrts4ddz3xxtudzvf29pguz7dcwgawyjhrkka05kh0200ew63hdjmypq494txqcfcs6v053jgh2p5vyz7q2u0mfrs89nv4s0jjj7urcsp46qklykctjjz74fzfk7j3mnru2y2nutz804nx29zfv0yg4phc9rysmczwx2t49xs2cn3tw9emc26y4gs72zfyxdqaulqfh4pffu76uhua0kskd4xspna49f5vfc6058zqtxy53jpm4y5qa8lz8xmsc2m6a40yqq99avfrxjhuk44ajhk6zdnu3y3xwnfnyszfng3wzhh92cdtzhwuxdfrvep23l3u8cv5gkkn7c6txayfwgnuznkcppj433fyr4gr7xf9ze7m50lp4cgxy2l3d3wdhegqakxfgy4dzwelcqsjgewxvysfrjlae6h9gz7wn5xj4tjlmueckkqgez9cyywdk98qdynpjjrzm2kvklzgs9llgezcfwzh9g9ez2hvx7axf03fmxwgwvkp2h5n07w722x0n32ch8pla3jqujev52nnzkzeqehc22qv08zlq7gr82dmf9dss44yjydp86aeefy9hew2ssdrzp032j90hy2nj4egl3avckx045zqypxkagxmjrprkylngldg6s7nhv4jknpek90r9re29pkjtfrzyj8elz5menk43kczm3nl95ajns4fwsnqwr2pncuvncpmvk3r8s65s4f9x2kdl2xynqxnvvx75pty2jsapvkfnrpdmvep3ssyldtp6pqa7c8z7yymcwg9rz9hwpjle6ykdfdcq6lyhy8ee2npl8j7hev2f5k54l4rz5m6c8dylftwjn3fkz5ss7lr53q73z4wcdt8vs3245s53tw6f42echlj3g5e7330fws2uy2up9n9vvggqw9sx2dmh53sglkc273n4d5aezjjlhzmwe5zwgsp6mks6p4ccq54rx9f7r35tvas4ur5hya3p0qfyzz5yfcru6z93lzakj9a5tjq50zf0w492fgzgtdp38505qs3fcmxztcn5dwgkjdayxw9vstk7adhydk2a73dr8l8gj6djkdr6xypyls6umhzkndpc4mfvejs2yx5rz7jkaevs4ltnruxytfa7lvt5pdtf9gyy0cnxrlz4knafl34j7cjn2gq60nu3ftqezv9tmz3secna4h2gc44hxxq9cszqqzqxnkzcwx4zp8jtevhskt8ku4l4a6uqpwf6zgd6g4xv425ccgpllgfzmwcyuakhtv5gvqd05ywngjk0tdatay03vvncejr4d9egxcpaxpnswmury2ptnnmpjj56l5ctr3uykd8njq9sn36mfvys04gr0mg390623rag2ra767p5rps2e555wj38s6dhndknv7vzlpwsqfle6m6qw4dgffwqelp7eqxzvrtkk9e92c7xgryhaysc6xsxq2g0xpjrpyug6lkguqvhfr9ymte9suh7gxwlwzqgj5m6yls8quuw6cvp
 creation_rules:
   - path_regex: secrets/users/blank.yaml$
     key_groups:
       - age:
         - *zaratul
-        - *hermes
-  - path_regex: secrets/users/sillysnake.yaml$
-    key_groups:
-      - age:
-        - *ouroboros
-  - path_regex: secrets/services/(cloudflare|borg|vaultwarden|nextcloud).yaml$
-    key_groups:
-      - age:
-        - *ouroboros
+        # - *hermes
+  # - path_regex: secrets/users/sillysnake.yaml$
+  #   key_groups:
+  #     - age:
+  #       - *ouroboros
+  # - path_regex: secrets/services/(cloudflare|borg|vaultwarden|nextcloud).yaml$
+  #   key_groups:
+  #     - age:
+  #       - *ouroboros

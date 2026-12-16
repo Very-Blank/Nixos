@@ -34,7 +34,7 @@
 
             files = [
               {
-                file = "/var/lib/sops/age/keys.txt";
+                file = "/var/lib/sops/age/key.txt";
                 inInitrd = true;
                 mode = "0600";
               }
