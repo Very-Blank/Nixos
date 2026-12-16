@@ -1,7 +1,15 @@
-{
+{self, ...}: {
   flake = {
     nixosModules = {
       nextcloud = {
+        imports = [
+          self.nixosModules.nextcloudBase
+          self.nixosModules.nextcloudNginx
+          self.nixosModules.nextcloudBorgbackup
+        ];
+      };
+
+      nextcloudBase = {
         lib,
         pkgs,
         config,

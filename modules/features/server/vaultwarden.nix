@@ -1,7 +1,15 @@
-{
+{self, ...}: {
   flake = {
     nixosModules = {
       vaultwarden = {
+        imports = [
+          self.nixosModules.vaultwardenBase
+          self.nixosModules.vaultwardenNginx
+          self.nixosModules.vaultwardenBorgbackup
+        ];
+      };
+
+      vaultwardenBase = {
         lib,
         config,
         ...
@@ -21,13 +29,13 @@
         in {
           sops = {
             secrets = {
-              "users/vaultwarden/env".sopsFile = ../../../secrets/users/vaulwarden.yaml;
+              "services/vaultwarden/env".sopsFile = ../../../secrets/services/vaulwarden.yaml;
             };
           };
 
           services.vaultwarden = {
             enable = true;
-            environmentFile = config.sops.secrets."users/vaultwarden/env".path;
+            environmentFile = config.sops.secrets."services/vaultwarden/env".path;
 
             config = {
               DOMAIN = "https://${cfg.domain}";

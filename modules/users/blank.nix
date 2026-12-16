@@ -152,7 +152,6 @@
           steamPersistent
           audioPersistent
           zshPersistent
-          agyPersistent
         ]);
 
         preservation = {
