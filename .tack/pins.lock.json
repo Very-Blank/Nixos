@@ -93,9 +93,9 @@
     "type": "github",
     "owner": "Very-Blank",
     "repo": "NixNvim",
-    "rev": "a30ac12ff16e9d6c6695eeda26b5c64fd24fd26a",
-    "narHash": "sha256-g+5LD4E9YQx+FpcG6/SMOCj3D/zqWrPTnYvN+Z3r/Do=",
-    "lastModified": 1797422207,
+    "rev": "98d6062c2c97350ef628ff5b1ad6c5e077211ea8",
+    "narHash": "sha256-qkCOtSTzjQfXS8y6KX2irm6K+DqeU8fJoLJqBS9L5rU=",
+    "lastModified": 1797426527,
     "public": true
   },
   "nixpkgs": {
