@@ -1,4 +1,8 @@
-{self, ...}: {
+{
+  self,
+  root,
+  ...
+}: {
   flake = let
     user = "blank";
   in {
@@ -39,7 +43,7 @@
         sops = {
           secrets = {
             "users/${user}/password-hash" = lib.mkIf (config.core.host.type == "live") {
-              sopsFile = ../../secrets/users/${user}.yaml;
+              sopsFile = root + secrets/users/${user}.yaml;
               neededForUsers = true;
             };
           };

@@ -1,4 +1,8 @@
-{inputs, ...}: {
+{
+  root,
+  inputs,
+  ...
+}: {
   flake = {
     nixosModules.nginx = {
       lib,
@@ -68,13 +72,13 @@
         '';
       in {
         sops.secrets."services/cloudflare/token" = {
-          sopsFile = ../../secrets/services/cloudflare.yaml;
+          sopsFile = root + secrets/services/cloudflare.yaml;
         };
 
         security.acme = {
           acceptTerms = true;
           defaults.email = cfg.acme.email;
-          # CLOUDFLARE_EMAIL,CLOUDFLARE_API_KEY or some credentials information are missing: CLOUDFLARE_DNS_API_TOKEN,CLOUDFLARE_ZONE_API_TOKEN
+
           certs.${config.modules.server.domain.main} = {
             extraDomainNames = ["*.${config.modules.server.domain.main}"];
             dnsProvider = "cloudflare";

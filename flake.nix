@@ -11,6 +11,7 @@
     (lib.evalModules {
       specialArgs = {
         inherit inputs self;
+        root = ./.;
       };
 
       modules = [

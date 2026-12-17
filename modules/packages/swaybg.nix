@@ -1,4 +1,8 @@
-{self, ...}: {
+{
+  self,
+  root,
+  ...
+}: {
   perSystem = {
     lib,
     pkgs,
@@ -6,19 +10,20 @@
   }: {
     packages.swaybg = lib.makeOverridable (module: let
       cfg = self.lib.evalConfig pkgs self.configOptions.swaybg module;
-    in pkgs.symlinkJoin {
-      name = "swaybg";
-      paths = [pkgs.swaybg];
-      buildInputs = [pkgs.makeWrapper];
-      postBuild = ''
-        wrapProgram $out/bin/swaybg \
-          --add-flag --image --add-flag ${cfg.background}
-      '';
+    in
+      pkgs.symlinkJoin {
+        name = "swaybg";
+        paths = [pkgs.swaybg];
+        buildInputs = [pkgs.makeWrapper];
+        postBuild = ''
+          wrapProgram $out/bin/swaybg \
+            --add-flag --image --add-flag ${cfg.background}
+        '';
 
-      meta = {
-        mainProgram = "swaybg";
-      };
-    }) {};
+        meta = {
+          mainProgram = "swaybg";
+        };
+      }) {};
   };
 
   flake = {
@@ -26,7 +31,7 @@
       options = {
         background = lib.mkOption {
           type = lib.types.path;
-          default = ../../resources/wallpapers/nixos-logo-ascii.png;
+          default = root + resources/wallpapers/nixos-logo-ascii.png;
         };
       };
     };

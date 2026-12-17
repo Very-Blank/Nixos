@@ -1,4 +1,8 @@
-{self, ...}: {
+{
+  self,
+  root,
+  ...
+}: {
   flake = {
     nixosModules = {
       vaultwarden = {
@@ -6,6 +10,7 @@
           self.nixosModules.vaultwardenBase
           self.nixosModules.vaultwardenNginx
           self.nixosModules.vaultwardenBorgbackup
+          self.nixosModules.vaultwardenPersistent
         ];
       };
 
@@ -29,7 +34,7 @@
         in {
           sops = {
             secrets = {
-              "services/vaultwarden/env".sopsFile = ../../../secrets/services/vaulwarden.yaml;
+              "services/vaultwarden/env".sopsFile = root + secrets/services/vaulwarden.yaml;
             };
           };
 
@@ -174,6 +179,16 @@
                 proxyWebsockets = true;
               };
             };
+          };
+        };
+      };
+
+      vaultwardenPersistent = {
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              "/var/lib/vaultwarden/"
+            ];
           };
         };
       };

@@ -6,6 +6,7 @@
           self.nixosModules.nextcloudBase
           self.nixosModules.nextcloudNginx
           self.nixosModules.nextcloudBorgbackup
+          self.nixosModules.nextcloudPersistent
         ];
       };
 
@@ -230,6 +231,16 @@
               useACMEHost = config.features.nginx.host;
               forceSSL = true;
             };
+          };
+        };
+      };
+
+      nextcloudPersistent = {
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              "/var/lib/nextcloud/"
+            ];
           };
         };
       };
