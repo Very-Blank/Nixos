@@ -43,7 +43,7 @@
         sops = {
           secrets = {
             "users/${user}/password-hash" = lib.mkIf (config.core.host.type == "live") {
-              sopsFile = root + secrets/users/${user}.yaml;
+              sopsFile = root + /secrets/users/${user}.yaml;
               neededForUsers = true;
             };
           };

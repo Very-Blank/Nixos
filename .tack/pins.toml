@@ -10,6 +10,9 @@ nixpkgs = "nixpkgs"
 [inputs.system.nixpkgs]
 url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst"
 
+[inputs.system.flake-parts]
+url = "github:hercules-ci/flake-parts"
+
 [inputs.system.import-tree]
 url = "github:denful/import-tree"
 

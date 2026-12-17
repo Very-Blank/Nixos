@@ -31,7 +31,7 @@
       options = {
         background = lib.mkOption {
           type = lib.types.path;
-          default = root + resources/wallpapers/nixos-logo-ascii.png;
+          default = root + /resources/wallpapers/nixos-logo-ascii.png;
         };
       };
     };

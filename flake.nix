@@ -2,20 +2,26 @@
   description = "My NixOS stuffs";
 
   outputs = {self, ...} @ args: let
-    inputs = (import ./.tack) {
+    tackInputs = (import ./.tack) {
       overrides = args.tackOverrides or {};
     };
-    inherit (inputs.nixpkgs) lib;
+
+    inputs =
+      tackInputs
+      // {
+        self =
+          self
+          // {
+            inputs = tackInputs;
+          };
+      };
   in
-    lib.filterAttrs (_: v: v != {})
-    (lib.evalModules {
+    inputs.flake-parts.lib.mkFlake
+    {
+      inherit inputs;
       specialArgs = {
-        inherit inputs self;
         root = ./.;
       };
-
-      modules = [
-        (inputs.import-tree ./modules)
-      ];
-    }).config.flake;
+    }
+    (inputs.import-tree ./modules);
 }
