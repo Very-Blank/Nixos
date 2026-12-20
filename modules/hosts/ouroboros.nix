@@ -21,7 +21,8 @@
         ignoreLid
         sillysnake
 
-        cloudflare-dynds
+        cloudflare-dyndns
+        borg
         fail2ban
         openssh
         nginx
@@ -42,10 +43,18 @@
       features = let
         domain = "taildevourer.com";
       in {
-        cloudflare-dynds = {
+        cloudflare-dyndns = {
           inherit domain;
           acme = {
             email = "aapeli.saarelainen.76@gmail.com";
+          };
+        };
+
+        borg = {
+          repo = name: "ssh://u561700@u561700.your-storagebox.de:23/./${name}";
+
+          environment = {
+            BORG_RSH = "ssh -i /root/.ssh/hetzner";
           };
         };
 
@@ -99,7 +108,18 @@
         preserveAt."/persistent" = {
           users.root = {
             directories = [
-              ".ssh"
+              {
+                directory = ".ssh";
+                mode = "0700";
+              }
+              {
+                directory = ".config/borg";
+                mode = "0700";
+              }
+              {
+                directory = ".cache/borg";
+                mode = "0700";
+              }
             ];
           };
         };

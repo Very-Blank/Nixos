@@ -3,8 +3,8 @@
     nixosModules = {
       fail2ban = {
         imports = [
-          self.fail2banBase
-          self.fail2banPersistent
+          self.nixosModules.fail2banBase
+          self.nixosModules.fail2banPersistent
         ];
       };
 
@@ -25,6 +25,18 @@
       };
 
       fail2banPersistent = {
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              {
+                directory = "/var/lib/fail2ban";
+                user = "root";
+                group = "root";
+                mode = "0750";
+              }
+            ];
+          };
+        };
       };
     };
   };

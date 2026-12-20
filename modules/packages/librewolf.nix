@@ -363,7 +363,7 @@
         set -euo pipefail
 
         if [[ "$#" -ne 2 ]]; then
-          echo "Usage: save <extension-dir> <tmp-dir>" >&2
+          echo "Usage: saveExtensions <extension-dir> <tmp-dir>" >&2
           exit 1
         fi
 
@@ -412,7 +412,7 @@
         dst="$1"
 
         if [[ -d "$src" ]]; then
-          cp -r "$src"/* "$dst"/
+          cp -r "$src"/. "$dst"/
         fi
       '';
     in

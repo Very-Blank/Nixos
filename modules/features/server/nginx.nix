@@ -141,7 +141,6 @@
             jails = {
               nginx = {
                 settings = {
-                  enable = true;
                   backend = "auto";
                   filter = "nginx";
                   logpath = "/var/log/nginx/access.log";

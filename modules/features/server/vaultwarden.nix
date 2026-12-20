@@ -8,6 +8,7 @@
       vaultwarden = {
         imports = [
           self.nixosModules.vaultwardenBase
+          self.nixosModules.vaultwardenFail2ban
           self.nixosModules.vaultwardenNginx
           self.nixosModules.vaultwardenBorgbackup
           self.nixosModules.vaultwardenPersistent
@@ -30,11 +31,11 @@
         };
 
         config = let
-          cfg = config.features.vaulwarden;
+          cfg = config.features.vaultwarden;
         in {
           sops = {
             secrets = {
-              "services/vaultwarden/env".sopsFile = root + secrets/services/vaulwarden.yaml;
+              "services/vaultwarden/env".sopsFile = root + /secrets/services/vaultwarden.yaml;
             };
           };
 
@@ -48,13 +49,41 @@
 
               ROCKET_ADDRESS = "127.0.0.1";
               ROCKET_PORT = 8222;
-              ROCKET_LOG = "critical";
+              LOG_LEVEL = "warn";
             };
           };
         };
       };
 
-      vaulwardenBorgbackup = {
+      vaultwardenFail2ban = {lib, ...}: {
+        services = {
+          fail2ban = {
+            jails = {
+              vaultwarden = {
+                settings = {
+                  backend = "systemd";
+                  journalmatch = "_SYSTEMD_UNIT=vaultwarden.service";
+                  port = "http,https";
+                  filter = "vaultwarden";
+                  maxretry = 5;
+                  findtime = 600;
+                  bantime = "2h";
+                };
+              };
+            };
+          };
+        };
+
+        environment.etc = {
+          "fail2ban/filter.d/vaultwarden.local".text = lib.mkDefault (lib.mkAfter ''
+            [Definition]
+            failregex = ^\[.*\]\[vaultwarden::api::identity\]\[ERROR\] Username or (?:password|access code) is incorrect\. Try again\. IP: <HOST>\.
+                        ^\[.*\]\[vaultwarden::api::admin\]\[ERROR\] Invalid admin token\. IP: <HOST>$
+          '');
+        };
+      };
+
+      vaultwardenBorgbackup = {
         pkgs,
         config,
         ...
@@ -62,9 +91,9 @@
         config = {
           assertions = [
             {
-              assertion = let wrapper = config.services.borgbackup.jobs."vaultwarden".wrapper; in wrapper != null || wrapper != "";
+              assertion = let wrapper = config.services.borgbackup.jobs."vaultwarden".wrapper; in wrapper != null && wrapper != "";
               message = ''
-                The wrapper is is needed for restore commands,
+                The wrapper is needed for restore commands,
                 it also makes things a lot easier.
               '';
             }
@@ -77,7 +106,7 @@
                 exit 1
               fi
 
-              if [[ $(systemctl is-active --quiet vaultwarden.service) -eq 0 ]]; then
+              if systemctl is-active --quiet vaultwarden.service; then
                 echo "Vaultwarden service is active!"
                 echo "Stopping vaultwarden service."
 
@@ -89,24 +118,45 @@
             wrapper = config.services.borgbackup.jobs."vaultwarden".wrapper;
 
             baseSetup = x: ''
-              rm -f /var/lib/vaultwarden/db.sqlite3*
-              rm -rf /var/lib/vaultwarden/attachments
-              cd /var/lib/
+              STAGING_DIR="$(mktemp -d /tmp/vaultwarden-restore.XXXXXX)"
+              cleanup() {
+                rm -rf "$STAGING_DIR"
+              }
+              trap cleanup EXIT
 
+              cd "$STAGING_DIR"
               ${wrapper} extract ::"${x}"
+
+              if [[ ! -f "$STAGING_DIR/vaultwarden/db.sqlite3" ]]; then
+                echo "Extracted archive is missing vaultwarden/db.sqlite3; aborting without modifying live data." >&2
+                exit 1
+              fi
+
+              rm -f /var/lib/vaultwarden/db.sqlite3*
+              mv "$STAGING_DIR/vaultwarden/db.sqlite3" /var/lib/vaultwarden/db.sqlite3
+
+              if [[ -d "$STAGING_DIR/vaultwarden/attachments" ]]; then
+                rm -rf /var/lib/vaultwarden/attachments
+                mv "$STAGING_DIR/vaultwarden/attachments" /var/lib/vaultwarden/attachments
+              fi
+
+              echo "Vaultwarden restore complete."
+              echo "vaultwarden.service has been left stopped."
+              echo "After inspecting the restored state, start it manually:"
+              echo "  systemctl start vaultwarden.service"
             '';
 
             restoreVaultScript = pkgs.writeShellApplication {
               name = "vaultwarden-restore";
               text =
-                safetyCheck
-                + ''
+                ''
                   if [[ "$#" -ne 1 ]]; then
                     echo "Illegal number of parameters."
                     echo "Usage: vaultwarden-restore ARCHIVE"
                     exit 1
                   fi
                 ''
+                + safetyCheck
                 + (baseSetup "$1");
             };
 
@@ -116,6 +166,10 @@
                 safetyCheck
                 + ''
                   ARCHIVE="$(${wrapper} list --last 1 --short)"
+                  if [[ -z "$ARCHIVE" ]]; then
+                    echo "No archives found." >&2
+                    exit 1
+                  fi
                 ''
                 + (baseSetup "$ARCHIVE");
             };
@@ -134,6 +188,12 @@
 
                 doInit = true; # This just makes things easier.
                 startAt = "*-*-* 3:00:00";
+
+                prune.keep = {
+                  daily = 7;
+                  weekly = 4;
+                  monthly = 6;
+                };
 
                 encryption = {
                   inherit (borg.encryption) mode passCommand;
@@ -166,16 +226,32 @@
         };
       };
 
-      vaulwardenNginx = {config, ...}: {
+      vaultwardenNginx = {config, ...}: {
         services = {
           nginx = {
-            virtualHosts.${config.features.vaulwarden.domain} = {
-              useACMEHost = config.features.nginx.host;
+            virtualHosts.${config.features.vaultwarden.domain} = {
+              useACMEHost = config.features.nginx.domain;
               forceSSL = true;
 
-              locations."/" = {
-                proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
-                proxyWebsockets = true;
+              locations = {
+                "/" = {
+                  proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
+                  proxyWebsockets = true;
+                };
+
+                "= /identity/connect/token" = {
+                  proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
+                  extraConfig = ''
+                    limit_req zone=ip burst=5 nodelay;
+                  '';
+                };
+
+                "/admin" = {
+                  proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
+                  extraConfig = ''
+                    limit_req zone=ip burst=5 nodelay;
+                  '';
+                };
               };
             };
           };
@@ -186,7 +262,12 @@
         preservation = {
           preserveAt."/persistent" = {
             directories = [
-              "/var/lib/vaultwarden/"
+              {
+                directory = "/var/lib/vaultwarden";
+                user = "vaultwarden";
+                group = "vaultwarden";
+                mode = "0700";
+              }
             ];
           };
         };

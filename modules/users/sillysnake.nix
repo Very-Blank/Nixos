@@ -18,7 +18,7 @@
       sops = {
         secrets = {
           "users/${user}/password-hash" = lib.mkIf (config.core.host.type == "live") {
-            sopsFile = root + secrets/users/${user}.yaml;
+            sopsFile = root + /secrets/users/${user}.yaml;
             neededForUsers = true;
           };
         };
@@ -30,7 +30,6 @@
             shell = packages.zsh;
 
             hashedPasswordFile = lib.mkIf (config.core.host.type == "live") config.sops.secrets."users/${user}/password-hash".path;
-            password = lib.mkIf (config.core.host.type == "vm") "test";
 
             isNormalUser = true;
 
@@ -39,6 +38,10 @@
             ];
           };
         };
+      };
+
+      virtualisation.vmVariant = lib.mkIf (config.core.host.type == "vm") {
+        users.users.${user}.password = "test";
       };
     };
   };

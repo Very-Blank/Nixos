@@ -48,8 +48,12 @@
           };
         };
 
-        boot.initrd.systemd.tmpfiles.settings.preservation."/sysroot/state/etc/machine-id".f = {
-          argument = "uninitialized";
+        boot = {
+          tmp.cleanOnBoot = true;
+
+          initrd.systemd.tmpfiles.settings.preservation."/sysroot/persistent/etc/machine-id".f = {
+            argument = "uninitialized";
+          };
         };
 
         systemd.services.systemd-machine-id-commit = {

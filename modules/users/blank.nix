@@ -53,7 +53,6 @@
           shell = packages.zsh;
 
           hashedPasswordFile = lib.mkIf (config.core.host.type == "live") config.sops.secrets."users/${user}/password-hash".path;
-          password = lib.mkIf (config.core.host.type == "vm") "test";
 
           isNormalUser = true;
 
@@ -104,6 +103,10 @@
               ];
             })
           ];
+        };
+
+        virtualisation.vmVariant = lib.mkIf (config.core.host.type == "vm") {
+          users.users.${user}.password = "test";
         };
 
         # NOTE: This is required for zsh's autocompletions to work.
@@ -169,7 +172,10 @@
                 "Pictures"
                 ".local/share/keyrings"
                 ".local/share/Nextcloud"
-                ".ssh"
+                {
+                  directory = ".ssh";
+                  mode = "0700";
+                }
               ];
             };
           };

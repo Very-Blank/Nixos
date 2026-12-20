@@ -4,7 +4,9 @@
 - [X] Impermanence.
 - [X] Remove Home manager.
 - [X] Disko.
-- [X] Better secrets handeling.
+- [X] Better secrets handling.
+- [ ] Disko LUKS full-disk encryption (root + swap, plus TPM2/initrd SSH unlock for headless ouroboros) and lanzaboote Secure Boot.
+- [ ] Set `security.sudo.execWheelOnly = true`.
 
 ## Server
 
@@ -16,4 +18,6 @@
     - [Xe's first blog](https://xeiaso.net/blog/paranoid-nixos-2021-07-18/).
     - [Xe's second blog](https://xeiaso.net/blog/paranoid-nixos-aws-2021-08-11/).
     - [Nixos containers](https://wiki.nixos.org/wiki/NixOS_Containers)
+    - Ouroboros server hardening: kernel sysctls, `security.protectKernelImage = true`, `nix.settings.allowed-users = ["@wheel"]`, `AllowTcpForwarding = "no"`.
 - [ ] Wireguard?
+    - [ ] Hide/restrict Vaultwarden `/admin` behind WireGuard once WireGuard is configured.

@@ -11,7 +11,7 @@
         core = {
           disko = {
             main = lib.mkOption {
-              type = lib.types.singleLineStr;
+              type = lib.types.nonEmptyStr;
               description = "The id of the main disk used for the nixos install.";
             };
 
@@ -19,7 +19,7 @@
               type = lib.types.attrsOf (lib.types.submodule {
                 options = {
                   id = lib.mkOption {
-                    type = lib.types.singleLineStr;
+                    type = lib.types.nonEmptyStr;
                     description = "The id of the extra disk.";
                   };
 

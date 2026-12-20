@@ -79,7 +79,7 @@
                   backend = "systemd";
                   journalmatch = "SYSLOG_IDENTIFIER=Nextcloud";
 
-                  port = [443];
+                  port = "http,https";
                   protocol = "tcp";
                   filter = "nextcloud";
 
@@ -90,16 +90,16 @@
               };
             };
           };
+        };
 
-          environment.etc = {
-            # Adapted failregex for syslogs
-            "fail2ban/filter.d/nextcloud.local".text = lib.mkDefault (lib.mkAfter ''
-              [Definition]
-              failregex = ^.*"remoteAddr":"<HOST>".*"message":"Login failed:
-                          ^.*"remoteAddr":"<HOST>".*"message":"Two-factor challenge failed:
-                          ^.*"remoteAddr":"<HOST>".*"message":"Trusted domain error.
-            '');
-          };
+        environment.etc = {
+          # Adapted failregex for syslogs
+          "fail2ban/filter.d/nextcloud.local".text = lib.mkDefault (lib.mkAfter ''
+            [Definition]
+            failregex = ^.*"remoteAddr":"<HOST>".*"message":"Login failed:
+                        ^.*"remoteAddr":"<HOST>".*"message":"Two-factor challenge failed:
+                        ^.*"remoteAddr":"<HOST>".*"message":"Trusted domain error.
+          '');
         };
       };
 
@@ -116,11 +116,17 @@
               exit 1
             fi
 
-            if [[ $(systemctl is-active --quiet nextcloud.service) -eq 0 ]]; then
+            if systemctl is-active --quiet phpfpm-nextcloud.service; then
               echo "Nextcloud service is active!"
-              echo "Putting nextcloud service into maintenance mode."
+              echo "Putting nextcloud into maintenance mode and stopping phpfpm-nextcloud.service."
 
               ${lib.getExe config.services.nextcloud.occ} maintenance:mode --on
+              systemctl stop phpfpm-nextcloud.service
+            fi
+
+            if systemctl is-active --quiet nextcloud-cron.timer; then
+              echo "Stopping nextcloud-cron.timer."
+              systemctl stop nextcloud-cron.timer
             fi
           '';
 
@@ -132,21 +138,46 @@
 
             databaseCommand = sql: "${command} -d template1 -c \"${sql}\"";
 
-            dropDatabaseCommand = databaseCommand "DROP DATABASE \"nextcloud\";";
-            createDatabaseCommand = databaseCommand "CREATE DATABASE \"nextcloud\";";
-            copyDataToDatabase = "${command} -d nextcloud -f /var/lib/nextcloud/nextcloud-database.bak";
+            dropDatabaseCommand = databaseCommand "DROP DATABASE IF EXISTS \"nextcloud\";";
+            createDatabaseCommand = databaseCommand "CREATE DATABASE \"nextcloud\" OWNER \"nextcloud\";";
           in ''
-            rm -rf /var/lib/nextcloud/data
-            rm -rf /var/lib/nextcloud/store-apps
+            STAGING_DIR="$(mktemp -d /tmp/nextcloud-restore.XXXXXX)"
+            cleanup() {
+              rm -rf "$STAGING_DIR"
+            }
+            trap cleanup EXIT
 
-            find /var/lib/nextcloud/config/ \! -type l -and \! -type d -delete
-
-            cd /var/lib/
+            cd "$STAGING_DIR"
             ${wrapper} extract ::"${x}"
 
-            ${lib.getExe' pkgs.util-linux "runuser"} -l postgres -c '${dropDatabaseCommand} ; ${createDatabaseCommand} ; ${copyDataToDatabase}' > /dev/null
+            if [[ ! -f "$STAGING_DIR/nextcloud/nextcloud-database.bak" ]]; then
+              echo "Extracted archive is missing nextcloud/nextcloud-database.bak; aborting without modifying live data." >&2
+              exit 1
+            fi
 
-            rm -rf /var/lib/nextcloud/nextcloud-database.bak
+            if [[ -d "$STAGING_DIR/nextcloud/data" ]]; then
+              rm -rf /var/lib/nextcloud/data
+              mv "$STAGING_DIR/nextcloud/data" /var/lib/nextcloud/data
+            fi
+
+            if [[ -d "$STAGING_DIR/nextcloud/store-apps" ]]; then
+              rm -rf /var/lib/nextcloud/store-apps
+              mv "$STAGING_DIR/nextcloud/store-apps" /var/lib/nextcloud/store-apps
+            fi
+
+            if [[ -d "$STAGING_DIR/nextcloud/config" ]]; then
+              find /var/lib/nextcloud/config/ \! -type l -and \! -type d -delete
+              cp -a "$STAGING_DIR/nextcloud/config/." /var/lib/nextcloud/config/
+            fi
+
+            ${lib.getExe' pkgs.util-linux "runuser"} -l postgres -c '${dropDatabaseCommand} && ${createDatabaseCommand}' > /dev/null
+            ${lib.getExe' pkgs.util-linux "runuser"} -l postgres -c '${command} -v ON_ERROR_STOP=1 -d nextcloud' < "$STAGING_DIR/nextcloud/nextcloud-database.bak" > /dev/null
+
+            echo "Nextcloud restore complete."
+            echo "Services have been left stopped and maintenance mode has been left enabled."
+            echo "After inspecting the restored state, bring services back up manually:"
+            echo "  systemctl start phpfpm-nextcloud.service nextcloud-cron.timer"
+            echo "  nextcloud-occ maintenance:mode --off"
           '';
         in [
           (
@@ -157,7 +188,7 @@
                 ''
                   if [[ "$#" -ne 1 ]]; then
                     echo "Illegal number of parameters."
-                    echo "Usage: vaultwarden-restore ARCHIVE"
+                    echo "Usage: nextcloud-restore ARCHIVE"
                     exit 1
                   fi
                 ''
@@ -172,6 +203,10 @@
               safetyCheck
               + ''
                 ARCHIVE="$(${wrapper} list --last 1 --short)"
+                if [[ -z "$ARCHIVE" ]]; then
+                  echo "No archives found." >&2
+                  exit 1
+                fi
               ''
               + (baseSetup "$ARCHIVE");
           })
@@ -185,6 +220,12 @@
 
               doInit = true;
               startAt = "*-*-* 3:00:00";
+
+              prune.keep = {
+                daily = 7;
+                weekly = 4;
+                monthly = 6;
+              };
 
               encryption = {
                 inherit (config.features.borg.encryption) mode passCommand;
@@ -230,11 +271,11 @@
         };
       };
 
-      nextcloudNginx = {config}: {
+      nextcloudNginx = {config, ...}: {
         services = {
           nginx = {
             virtualHosts.${config.features.nextcloud.domain} = {
-              useACMEHost = config.features.nginx.host;
+              useACMEHost = config.features.nginx.domain;
               forceSSL = true;
             };
           };
@@ -245,7 +286,18 @@
         preservation = {
           preserveAt."/persistent" = {
             directories = [
-              "/var/lib/nextcloud/"
+              {
+                directory = "/var/lib/nextcloud";
+                user = "nextcloud";
+                group = "nextcloud";
+                mode = "0750";
+              }
+              {
+                directory = "/var/lib/postgresql";
+                user = "postgres";
+                group = "postgres";
+                mode = "0750";
+              }
             ];
           };
         };

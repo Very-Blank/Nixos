@@ -1,18 +1,18 @@
 {root, ...}: {
   flake = {
-    nixosModules.cloudflare-dynds = {
+    nixosModules.cloudflare-dyndns = {
       lib,
       config,
       ...
     }: {
       options = {
         features = {
-          cloudflare-dynds = {
-            acme = {
-              domain = lib.mkOption {
-                type = lib.types.singleLineStr;
-              };
+          cloudflare-dyndns = {
+            domain = lib.mkOption {
+              type = lib.types.singleLineStr;
+            };
 
+            acme = {
               email = lib.mkOption {
                 type = lib.types.singleLineStr;
               };
@@ -22,10 +22,10 @@
       };
 
       config = let
-        cfg = config.cloudflare-dynds;
+        cfg = config.features.cloudflare-dyndns;
       in {
         sops.secrets."services/cloudflare/token" = {
-          sopsFile = root + secrets/services/cloudflare.yaml;
+          sopsFile = root + /secrets/services/cloudflare.yaml;
         };
 
         security.acme = {
@@ -49,6 +49,19 @@
             domains = [
               cfg.domain
               "*.${cfg.domain}"
+            ];
+          };
+        };
+
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              {
+                directory = "/var/lib/acme";
+                user = "acme";
+                group = "acme";
+                mode = "0750";
+              }
             ];
           };
         };

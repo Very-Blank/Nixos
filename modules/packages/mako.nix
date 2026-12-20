@@ -31,12 +31,12 @@
           text-color=${palette.base05}
           progress-color=over ${palette.base02}
 
-          ["urgency=low"]
+          [urgency=low]
           background-color=${palette.base00}FF
           border-color=${palette.base03}
           text-color=${palette.base05}
 
-          ["urgency=critical"]
+          [urgency=critical]
           background-color=${palette.base00}FF
           border-color=${palette.base08}
           text-color=${palette.base05}

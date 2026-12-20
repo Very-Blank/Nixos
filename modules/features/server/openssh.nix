@@ -60,6 +60,12 @@
               enable = true;
               ports = [cfg.port];
               openFirewall = false;
+              hostKeys = [
+                {
+                  path = "/persistent/etc/ssh/ssh_host_ed25519_key";
+                  type = "ed25519";
+                }
+              ];
 
               settings = {
                 PermitRootLogin = "no";
@@ -104,7 +110,6 @@
             jails = {
               sshd = {
                 settings = {
-                  enable = true;
                   backend = "systemd";
                   mode = "aggressive";
                   bantime = "2h";
