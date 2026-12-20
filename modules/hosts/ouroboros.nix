@@ -18,6 +18,7 @@
         fail2ban
         openssh
         nginx
+        authelia
         vaultwarden
         nextcloud
       ];
@@ -51,6 +52,11 @@
 
         nginx = {
           inherit domain;
+        };
+
+        authelia = {
+          baseDomain = domain;
+          domain = "auth.${domain}";
         };
 
         nextcloud = {

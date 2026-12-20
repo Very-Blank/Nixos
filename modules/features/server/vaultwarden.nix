@@ -88,6 +88,7 @@
       };
 
       vaultwardenBorgbackup = {
+        lib,
         pkgs,
         config,
         ...
@@ -210,7 +211,7 @@
                 preHook = ''
                   umask 0077
                   mkdir -m 0700 /tmp/vaultwarden
-                  ${pkgs.sqlite}/bin/sqlite3 /var/lib/vaultwarden/db.sqlite3 "VACUUM INTO '/tmp/vaultwarden/db.sqlite3'"
+                  ${lib.getExe pkgs.sqlite} /var/lib/vaultwarden/db.sqlite3 "VACUUM INTO '/tmp/vaultwarden/db.sqlite3'"
                   if [ -d /var/lib/vaultwarden/attachments ]; then
                       cp -a /var/lib/vaultwarden/attachments /tmp/vaultwarden/attachments
                   fi
