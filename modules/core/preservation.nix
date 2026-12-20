@@ -54,25 +54,47 @@
           boot = {
             tmp.cleanOnBoot = true;
 
-            initrd.systemd.tmpfiles.settings.preservation."/sysroot/persistent/etc/machine-id".f = {
-              argument = "uninitialized";
+            initrd = {
+              systemd = {
+                tmpfiles = {
+                  settings = {
+                    preservation = {
+                      "/sysroot/persistent/etc/machine-id" = {
+                        f = {
+                          argument = "uninitialized";
+                        };
+                      };
+                    };
+                  };
+                };
+              };
             };
           };
 
-          systemd.services.systemd-machine-id-commit = {
-            unitConfig.ConditionPathIsMountPoint = [
-              ""
-              "/persistent/etc/machine-id"
-            ];
-            serviceConfig.ExecStart = [
-              ""
-              "systemd-machine-id-setup --commit --root /persistent"
-            ];
+          systemd = {
+            services = {
+              systemd-machine-id-commit = {
+                unitConfig.ConditionPathIsMountPoint = [
+                  ""
+                  "/persistent/etc/machine-id"
+                ];
+                serviceConfig.ExecStart = [
+                  ""
+                  "systemd-machine-id-setup --commit --root /persistent"
+                ];
+              };
+            };
           };
         })
 
         {
-          virtualisation.vmVariant.preservation.enable = lib.mkForce false;
+          virtualisation = {
+            vmVariant = {
+              preservation = {
+                enable = lib.mkForce false;
+              };
+            };
+          };
         }
       ];
     };

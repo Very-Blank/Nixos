@@ -31,7 +31,15 @@
           };
         };
 
-        virtualisation.vmVariant.core.sops.enable = lib.mkForce false;
+        virtualisation = {
+          vmVariant = {
+            core = {
+              sops = {
+                enable = lib.mkForce false;
+              };
+            };
+          };
+        };
       };
     };
   };

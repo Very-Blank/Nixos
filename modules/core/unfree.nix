@@ -20,7 +20,11 @@
       config = let
         cfg = config.core.unfree;
       in {
-        nixpkgs.config.allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) cfg.packages;
+        nixpkgs = {
+          config = {
+            allowUnfreePredicate = pkg: builtins.elem (lib.getName pkg) cfg.packages;
+          };
+        };
       };
     };
   };

@@ -70,9 +70,25 @@
             };
           };
 
-          features.borg.encryption.passCommand = lib.mkIf config.core.sops.enable "cat ${config.sops.secrets."services/borg/password".path}";
+          features = {
+            borg = {
+              encryption = {
+                passCommand = lib.mkIf config.core.sops.enable "cat ${config.sops.secrets."services/borg/password".path}";
+              };
+            };
+          };
 
-          virtualisation.vmVariant.features.borg.encryption.passCommand = lib.mkDefault "echo vm-dummy-passphrase";
+          virtualisation = {
+            vmVariant = {
+              features = {
+                borg = {
+                  encryption = {
+                    passCommand = lib.mkDefault "echo vm-dummy-passphrase";
+                  };
+                };
+              };
+            };
+          };
         };
       };
 

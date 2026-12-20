@@ -13,12 +13,16 @@
         extraCompatPackages = [pkgs.proton-ge-bin];
       };
 
-      core.unfree.packages = [
-        "steam"
-        "steam-original"
-        "steam-unwrapped"
-        "steam-run"
-      ];
+      core = {
+        unfree = {
+          packages = [
+            "steam"
+            "steam-original"
+            "steam-unwrapped"
+            "steam-run"
+          ];
+        };
+      };
     };
 
     userModules.steamPersistent = user: {

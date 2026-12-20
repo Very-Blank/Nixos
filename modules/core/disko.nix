@@ -143,7 +143,13 @@
           ];
         };
 
-        virtualisation.vmVariant.disko.enableConfig = lib.mkForce false;
+        virtualisation = {
+          vmVariant = {
+            disko = {
+              enableConfig = lib.mkForce false;
+            };
+          };
+        };
       };
     };
   };

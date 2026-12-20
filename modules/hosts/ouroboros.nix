@@ -88,10 +88,14 @@
         };
       };
 
-      programs.ssh.knownHosts = {
-        hetzner-storagebox = {
-          hostNames = ["[u561700.your-storagebox.de]:23"];
-          publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs";
+      programs = {
+        ssh = {
+          knownHosts = {
+            hetzner-storagebox = {
+              hostNames = ["[u561700.your-storagebox.de]:23"];
+              publicKey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIICf9svRenC/PLKIL9nk6K/pxQgoiFC41wTNvoIncOxs";
+            };
+          };
         };
       };
 
@@ -130,7 +134,13 @@
       };
 
       nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
-      hardware.cpu.amd.updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
+      hardware = {
+        cpu = {
+          amd = {
+            updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
+          };
+        };
+      };
     };
   };
 }

@@ -139,7 +139,15 @@
             };
           };
 
-          virtualisation.vmVariant.features.nginx.ssl = lib.mkForce false;
+          virtualisation = {
+            vmVariant = {
+              features = {
+                nginx = {
+                  ssl = lib.mkForce false;
+                };
+              };
+            };
+          };
         };
       };
 

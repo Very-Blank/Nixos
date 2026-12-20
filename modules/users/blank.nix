@@ -49,64 +49,74 @@
           };
         };
 
-        users.users.${user} = {
-          shell = packages.zsh;
+        users = {
+          users = {
+            ${user} = {
+              shell = packages.zsh;
 
-          hashedPasswordFile = lib.mkIf config.core.sops.enable config.sops.secrets."users/${user}/password-hash".path;
+              hashedPasswordFile = lib.mkIf config.core.sops.enable config.sops.secrets."users/${user}/password-hash".path;
 
-          isNormalUser = true;
+              isNormalUser = true;
 
-          extraGroups = [
-            "wheel"
-            "video"
-            "input"
-            "audio"
-          ];
-
-          packages = with packages; [
-            librewolf
-
-            nvim
-            (git.override {
-              core = {
-                editor = "nvim";
-              };
-
-              user = {
-                name = "very-blank";
-                email = "aapeli.saarelainen.76@gmail.com";
-              };
-            })
-            (ssh.override {
-              hosts = [
-                {
-                  match = "github.com";
-                  name = "github.com";
-                  user = "very-blank";
-                  identityFile = "~/.ssh/github";
-                }
-
-                # TODO: Change user to "sillysnake" once ouroboros is reinstalled with the new config.
-                {
-                  match = "taildevourer.com";
-                  name = "taildevourer.com";
-                  identityFile = "~/.ssh/taildevourer";
-                  user = "blank";
-                }
-
-                {
-                  match = "gitlab.jyu.fi";
-                  name = "gitlab.jyu.fi";
-                  identityFile = "~/.ssh/gitlab";
-                  user = "aapotska";
-                }
+              extraGroups = [
+                "wheel"
+                "video"
+                "input"
+                "audio"
               ];
-            })
-          ];
+
+              packages = with packages; [
+                librewolf
+
+                nvim
+                (git.override {
+                  core = {
+                    editor = "nvim";
+                  };
+
+                  user = {
+                    name = "very-blank";
+                    email = "aapeli.saarelainen.76@gmail.com";
+                  };
+                })
+                (ssh.override {
+                  hosts = [
+                    {
+                      match = "github.com";
+                      name = "github.com";
+                      user = "very-blank";
+                      identityFile = "~/.ssh/github";
+                    }
+
+                    # TODO: Change user to "sillysnake" once ouroboros is reinstalled with the new config.
+                    {
+                      match = "taildevourer.com";
+                      name = "taildevourer.com";
+                      identityFile = "~/.ssh/taildevourer";
+                      user = "blank";
+                    }
+
+                    {
+                      match = "gitlab.jyu.fi";
+                      name = "gitlab.jyu.fi";
+                      identityFile = "~/.ssh/gitlab";
+                      user = "aapotska";
+                    }
+                  ];
+                })
+              ];
+            };
+          };
         };
 
         virtualisation.vmVariant = {config, ...}: {
-          users.users.${user}.password = lib.mkIf (!config.core.sops.enable) "test";
+          users = {
+            users = {
+              ${user} = {
+                password = lib.mkIf (!config.core.sops.enable) "test";
+              };
+            };
+          };
         };
 
         # NOTE: This is required for zsh's autocompletions to work.
@@ -150,7 +160,11 @@
         };
 
         systemd.packages = [niri];
-        xdg.portal.configPackages = [niri];
+        xdg = {
+          portal = {
+            configPackages = [niri];
+          };
+        };
       };
 
       "${user}Persistent" = {

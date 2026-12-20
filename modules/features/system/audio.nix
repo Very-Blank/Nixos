@@ -1,7 +1,11 @@
 {
   flake = {
     nixosModules.audio = {
-      core.host.features = ["audio"];
+      core = {
+        host = {
+          features = ["audio"];
+        };
+      };
 
       services = {
         pipewire = {

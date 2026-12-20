@@ -90,7 +90,13 @@
 
           users.users =
             lib.mapAttrs
-            (_: value: {openssh.authorizedKeys.keys = value.authorizedKeys;})
+            (_: value: {
+              openssh = {
+                authorizedKeys = {
+                  keys = value.authorizedKeys;
+                };
+              };
+            })
             cfg.users;
 
           networking = {

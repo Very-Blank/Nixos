@@ -86,6 +86,36 @@
               touch $out
             ''
           )
+          (
+            let
+              attrpathRule = pkgs.writeText "no-deep-dotted-attrs.yml" ''
+                id: no-deep-dotted-attrs
+                language: nix
+                severity: error
+                message: Expand dotted attribute paths with 3 or more segments into nested attribute sets.
+                ignores:
+                  - .tack/**
+                  - "**/.tack/**"
+                rule:
+                  kind: attrpath
+                  inside:
+                    kind: binding
+                    field: attrpath
+                  has:
+                    nthChild:
+                      position: 3
+                      ofRule:
+                        not:
+                          kind: comment
+              '';
+            in
+              pkgs.runCommand "attrpath-style-check" {
+                nativeBuildInputs = [pkgs.ast-grep];
+              } ''
+                ast-grep scan -r ${attrpathRule} --globs '!.tack/**' ${../..}
+                touch $out
+              ''
+          )
         ];
       };
     };

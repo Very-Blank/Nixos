@@ -40,29 +40,41 @@
 
       ini = pkgs.formats.ini {};
     in {
-      users.users.${user} = {
-        packages = [
-          pkgs.adw-gtk3
-          iconTheme.package
-          pkgs.adwaita-icon-theme
-        ];
-      };
-
-      hjem.users.${user} = {
-        files = {
-          ".config/gtk-3.0/settings.ini".source =
-            ini.generate "gtk3-settings.ini" {Settings = settings;};
-          ".config/gtk-4.0/settings.ini".source =
-            ini.generate "gtk4-settings.ini" {Settings = settings;};
-
-          ".config/gtk-3.0/gtk.css".text = style;
-          ".config/gtk-4.0/gtk.css".text = style;
-
-          ".config/dconf/user".source = dconfDb;
+      users = {
+        users = {
+          ${user} = {
+            packages = [
+              pkgs.adw-gtk3
+              iconTheme.package
+              pkgs.adwaita-icon-theme
+            ];
+          };
         };
       };
 
-      programs.dconf.enable = true;
+      hjem = {
+        users = {
+          ${user} = {
+            files = {
+              ".config/gtk-3.0/settings.ini".source =
+                ini.generate "gtk3-settings.ini" {Settings = settings;};
+              ".config/gtk-4.0/settings.ini".source =
+                ini.generate "gtk4-settings.ini" {Settings = settings;};
+
+              ".config/gtk-3.0/gtk.css".text = style;
+              ".config/gtk-4.0/gtk.css".text = style;
+
+              ".config/dconf/user".source = dconfDb;
+            };
+          };
+        };
+      };
+
+      programs = {
+        dconf = {
+          enable = true;
+        };
+      };
     };
 
     css.gtk = {palette}: let

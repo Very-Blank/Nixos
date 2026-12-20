@@ -126,22 +126,28 @@
       pkgs,
       ...
     }: {
-      core.services.${user}.mako = {
-        Unit = {
-          Description = "Mako service";
-          PartOf = ["graphical-session.target"];
-          After = ["graphical-session.target"];
-        };
+      core = {
+        services = {
+          ${user} = {
+            mako = {
+              Unit = {
+                Description = "Mako service";
+                PartOf = ["graphical-session.target"];
+                After = ["graphical-session.target"];
+              };
 
-        Service = {
-          Type = "exec";
-          ExecStart = ["${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.mako}"];
-          Restart = "on-failure";
-          RestartSec = "1s";
-          KillMode = "process";
-        };
+              Service = {
+                Type = "exec";
+                ExecStart = ["${lib.getExe self.packages.${pkgs.stdenv.hostPlatform.system}.mako}"];
+                Restart = "on-failure";
+                RestartSec = "1s";
+                KillMode = "process";
+              };
 
-        Install.WantedBy = ["graphical-session.target"];
+              Install.WantedBy = ["graphical-session.target"];
+            };
+          };
+        };
       };
     };
   };
