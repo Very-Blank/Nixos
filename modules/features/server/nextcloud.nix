@@ -4,6 +4,7 @@
       nextcloud = {
         imports = [
           self.nixosModules.nextcloudBase
+          self.nixosModules.nextcloudFail2ban
           self.nixosModules.nextcloudNginx
           self.nixosModules.nextcloudBorgbackup
           self.nixosModules.nextcloudPersistent
@@ -61,21 +62,27 @@
                 dbtype = "pgsql";
               };
             };
+          };
+        };
+      };
 
-            fail2ban = {
-              enable = true;
-              # The jail file defines how to handle the failed authentication attempts found by the Nextcloud filter
-              # Ref: https://docs.nextcloud.com/server/latest/admin_manual/installation/harden_server.html#setup-a-filter-and-a-jail-for-nextcloud
-              jails = {
-                nextcloud.settings = {
-                  # START modification to work with syslog instead of logile
+      nextcloudFail2ban = {lib, ...}: {
+        services = {
+          fail2ban = {
+            # The jail file defines how to handle the failed authentication attempts found by the Nextcloud filter
+            # Ref: https://docs.nextcloud.com/server/latest/admin_manual/installation/harden_server.html#setup-a-filter-and-a-jail-for-nextcloud
+            jails = {
+              nextcloud = {
+                settings = {
+                  enabled = true;
+
                   backend = "systemd";
                   journalmatch = "SYSLOG_IDENTIFIER=Nextcloud";
-                  # END modification to work with syslog instead of logile
-                  enabled = true;
-                  port = 443;
+
+                  port = [443];
                   protocol = "tcp";
                   filter = "nextcloud";
+
                   maxretry = 3;
                   bantime = 86400;
                   findtime = 43200;
@@ -86,7 +93,7 @@
 
           environment.etc = {
             # Adapted failregex for syslogs
-            "fail2ban/filter.d/nextcloud.local".text = pkgs.lib.mkDefault (pkgs.lib.mkAfter ''
+            "fail2ban/filter.d/nextcloud.local".text = lib.mkDefault (lib.mkAfter ''
               [Definition]
               failregex = ^.*"remoteAddr":"<HOST>".*"message":"Login failed:
                           ^.*"remoteAddr":"<HOST>".*"message":"Two-factor challenge failed:
@@ -180,11 +187,10 @@
               startAt = "*-*-* 3:00:00";
 
               encryption = {
-                mode = config.features.borg.encryption.mode;
-                passCommand = config.features.borg.encryption.passCommand;
+                inherit (config.features.borg.encryption) mode passCommand;
               };
 
-              environment = config.features.borg.environment;
+              inherit (config.features.borg) environment;
 
               privateTmp = true;
 

@@ -1,156 +1,166 @@
 {
-  root,
+  self,
   inputs,
   ...
 }: {
   flake = {
-    nixosModules.nginx = {
-      lib,
-      pkgs,
-      config,
-      ...
-    }: {
-      options = {
-        features = {
-          nginx = {
-            domain = lib.mkOption {
-              type = lib.types.singleLineStr;
-            };
+    nixosModules = {
+      nginx = {
+        imports = with self.nixosModules; [
+          nginxBase
+          nginxFail2ban
+        ];
+      };
 
-            acme = {
-              email = lib.mkOption {
+      nginxBase = {
+        lib,
+        pkgs,
+        config,
+        ...
+      }: {
+        options = {
+          features = {
+            nginx = {
+              domain = lib.mkOption {
                 type = lib.types.singleLineStr;
               };
             };
           };
         };
-      };
 
-      config = let
-        cfg = config.features.nginx;
+        config = let
+          cfg = config.features.nginx;
 
-        # https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
-        # https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
-        cspOptions = [
-          "child-src 'none';"
-          "connect-src 'none';"
-          "font-src 'none';"
-          "img-src 'self';"
-          "manifest-src 'none';"
-          "media-src 'none';"
-          "prefetch-src 'none';"
-          "object-src 'none';"
-          "script-src 'none';"
-          "script-src-elem 'none';"
-          "script-src-attr 'none';"
-          "style-src 'self';"
-          "style-src-elem 'self';"
-          "style-src-attr 'self';"
-          "default-src 'self';"
-          "base-uri 'none';"
-          "plugin-types 'none';"
-          "form-action 'none';"
-          "frame-ancestors 'none';"
-        ];
+          # https://cheatsheetseries.owasp.org/cheatsheets/HTTP_Headers_Cheat_Sheet.html
+          # https://cheatsheetseries.owasp.org/cheatsheets/Content_Security_Policy_Cheat_Sheet.html
+          cspOptions = [
+            "child-src 'none';"
+            "connect-src 'none';"
+            "font-src 'none';"
+            "img-src 'self';"
+            "manifest-src 'none';"
+            "media-src 'none';"
+            "prefetch-src 'none';"
+            "object-src 'none';"
+            "script-src 'none';"
+            "script-src-elem 'none';"
+            "script-src-attr 'none';"
+            "style-src 'self';"
+            "style-src-elem 'self';"
+            "style-src-attr 'self';"
+            "default-src 'self';"
+            "base-uri 'none';"
+            "plugin-types 'none';"
+            "form-action 'none';"
+            "frame-ancestors 'none';"
+          ];
 
-        httpSecurityHeaders = ''
-          add_header "Strict-Transport-Security" "max-age=31536000; includeSubDomains; preload" always;
+          httpSecurityHeaders = ''
+            add_header "Strict-Transport-Security" "max-age=31536000; includeSubDomains; preload" always;
 
-          add_header "X-Frame-Options" "DENY" always;
+            add_header "X-Frame-Options" "DENY" always;
 
-          add_header "X-Content-Type-Options" "nosniff" always;
+            add_header "X-Content-Type-Options" "nosniff" always;
 
-          add_header "Content-Security-Policy" "${lib.strings.concatStringsSep " " cspOptions}" always;
+            add_header "Content-Security-Policy" "${lib.strings.concatStringsSep " " cspOptions}" always;
 
-          add_header "Cross-Origin-Opener-Policy" "same-origin" always;
+            add_header "Cross-Origin-Opener-Policy" "same-origin" always;
 
-          add_header "Cross-Origin-Embedder-Policy" "require-corp" always;
+            add_header "Cross-Origin-Embedder-Policy" "require-corp" always;
 
-          add_header "Cross-Origin-Resource-Policy" "same-site" always;
+            add_header "Cross-Origin-Resource-Policy" "same-site" always;
 
-          add_header "Permissions-Policy" "geolocation=(), camera=(), microphone=(), interest-cohort=()" always;
-        '';
-      in {
-        sops.secrets."services/cloudflare/token" = {
-          sopsFile = root + secrets/services/cloudflare.yaml;
-        };
+            add_header "Permissions-Policy" "geolocation=(), camera=(), microphone=(), interest-cohort=()" always;
+          '';
+        in {
+          services = {
+            nginx = {
+              enable = true;
+              serverTokens = false;
 
-        security.acme = {
-          acceptTerms = true;
-          defaults.email = cfg.acme.email;
+              recommendedGzipSettings = true;
+              recommendedOptimisation = true;
+              recommendedProxySettings = true;
+              recommendedTlsSettings = true;
 
-          certs.${config.modules.server.domain.main} = {
-            extraDomainNames = ["*.${config.modules.server.domain.main}"];
-            dnsProvider = "cloudflare";
-            credentialFiles = {
-              "CLOUDFLARE_DNS_API_TOKEN_FILE" = config.sops.secrets."services/cloudflare/token".path;
-            };
-          };
-        };
+              appendHttpConfig = ''
+                limit_req_zone $binary_remote_addr zone=ip:10m rate=5r/s;
+              '';
 
-        services = {
-          cloudflare-dyndns = {
-            enable = true;
-            apiTokenFile = config.sops.secrets."services/cloudflare/token".path;
+              virtualHosts.${cfg.domain} = {
+                useACMEHost = cfg.domain;
+                forceSSL = true;
 
-            domains = [
-              config.modules.server.domain.main
-              ("*." + config.modules.server.domain.main)
-            ];
-          };
+                root = inputs.sefirah.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
-          nginx = {
-            enable = true;
-            serverTokens = false;
+                extraConfig = httpSecurityHeaders;
 
-            recommendedGzipSettings = true;
-            recommendedOptimisation = true;
-            recommendedProxySettings = true;
-            recommendedTlsSettings = true;
+                locations."/" = {
+                  index = "index.html";
+                  tryFiles = "$uri $uri/ /index.html";
 
-            appendHttpConfig = ''
-              limit_req_zone $binary_remote_addr zone=ip:10m rate=5r/s;
-            '';
+                  extraConfig = ''
+                    limit_req zone=ip burst=12 delay=8;
+                    limit_req_status 418;
+                  '';
+                };
+              };
 
-            virtualHosts.${cfg.domain} = {
-              useACMEHost = cfg.domain;
-              forceSSL = true;
+              virtualHosts."*.${cfg.domain}" = {
+                useACMEHost = cfg.domain;
+                forceSSL = true;
 
-              root = inputs.sefirah.packages.${pkgs.stdenv.hostPlatform.system}.default;
+                extraConfig = httpSecurityHeaders;
 
-              extraConfig = httpSecurityHeaders;
-
-              locations."/" = {
-                index = "index.html";
-                tryFiles = "$uri $uri/ /index.html";
-
-                extraConfig = ''
-                  limit_req zone=ip burst=12 delay=8;
-                  limit_req_status 418;
-                '';
+                globalRedirect = cfg.domain;
               };
             };
+          };
 
-            virtualHosts."*.${cfg.domain}" = {
-              useACMEHost = cfg.domain;
-              forceSSL = true;
+          networking = {
+            firewall = {
+              enable = true;
+              allowedTCPPorts = [
+                80
+                443
+              ];
+            };
+          };
 
-              extraConfig = httpSecurityHeaders;
+          users = {
+            users = {
+              "nginx".extraGroups = ["acme"];
+            };
+          };
+        };
+      };
 
-              globalRedirect = cfg.domain;
+      nginxFail2ban = {lib, ...}: {
+        services = {
+          fail2ban = {
+            jails = {
+              nginx = {
+                settings = {
+                  enable = true;
+                  backend = "auto";
+                  filter = "nginx";
+                  logpath = "/var/log/nginx/access.log";
+
+                  bantime = "2h";
+                  maxretry = 5;
+                  findtime = 600;
+                };
+              };
             };
           };
         };
 
-        networking.firewall = {
-          enable = true;
-          allowedTCPPorts = [
-            80
-            443
-          ];
+        environment.etc = {
+          "fail2ban/filter.d/nginx.local".text = lib.mkDefault (lib.mkAfter ''
+            [Definition]
+            failregex = ^<HOST>.*(GET /(wp-|admin|boaform|phpmyadmin|\.env|\.git)|\.(dll|so|cfm|asp)|(\?|&)(=PHPB8B5F2A0-3C92-11d3-A3A9-4C7B08C10000|=PHPE9568F36-D428-11d2-A769-00AA001ACF42|=PHPE9568F35-D428-11d2-A769-00AA001ACF42|=PHPE9568F34-D428-11d2-A769-00AA001ACF42)|\\x[0-9a-zA-Z]{2})
+          '');
         };
-
-        users.users."nginx".extraGroups = ["acme"];
       };
     };
   };

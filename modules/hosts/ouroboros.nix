@@ -21,6 +21,8 @@
         ignoreLid
         sillysnake
 
+        cloudflare-dynds
+        fail2ban
         openssh
         nginx
         vaultwarden
@@ -40,11 +42,15 @@
       features = let
         domain = "taildevourer.com";
       in {
-        nginx = {
+        cloudflare-dynds = {
           inherit domain;
           acme = {
             email = "aapeli.saarelainen.76@gmail.com";
           };
+        };
+
+        nginx = {
+          inherit domain;
         };
 
         nextcloud = {

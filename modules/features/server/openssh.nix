@@ -1,89 +1,106 @@
-{
+{self, ...}: {
   flake = {
-    nixosModules.openssh = {
-      lib,
-      pkgs,
-      config,
-      ...
-    }: {
-      options = {
-        features = {
-          openssh = {
-            port = lib.mkOption {
-              type = lib.types.ints.unsigned;
-              default = 22;
-              description = ''
-                Port that the ssh service uses.
-              '';
-            };
+    nixosModules = {
+      openssh = {
+        imports = [
+          self.nixosModules.opensshBase
+          self.nixosModules.opensshFail2ban
+        ];
+      };
 
-            users = lib.mkOption {
-              type = lib.types.attrsOf (lib.types.submodule {
-                options = {
-                  authorizedKeys = lib.mkOption {
-                    type = lib.types.listOf lib.types.singleLineStr;
-                    description = ''
-                      The authorized keys that can ssh to this user.
-                    '';
-                    default = [];
+      opensshBase = {
+        lib,
+        pkgs,
+        config,
+        ...
+      }: {
+        options = {
+          features = {
+            openssh = {
+              port = lib.mkOption {
+                type = lib.types.ints.unsigned;
+                default = 22;
+                description = ''
+                  Port that the ssh service uses.
+                '';
+              };
+
+              users = lib.mkOption {
+                type = lib.types.attrsOf (lib.types.submodule {
+                  options = {
+                    authorizedKeys = lib.mkOption {
+                      type = lib.types.listOf lib.types.singleLineStr;
+                      description = ''
+                        The authorized keys that can ssh to this user.
+                      '';
+                      default = [];
+                    };
                   };
-                };
-              });
+                });
 
-              default = {};
+                default = {};
+              };
+
+              banner = lib.mkOption {
+                type = lib.types.nullOr lib.types.nonEmptyStr;
+                description = ''
+                  Banner to display on ssh.
+                '';
+                default = null;
+              };
             };
+          };
+        };
 
-            banner = lib.mkOption {
-              type = lib.types.nullOr lib.types.nonEmptyStr;
-              description = ''
-                Banner to display on ssh.
-              '';
-              default = null;
+        config = let
+          cfg = config.features.openssh;
+        in {
+          services = {
+            openssh = {
+              enable = true;
+              ports = [cfg.port];
+              openFirewall = false;
+
+              settings = {
+                PermitRootLogin = "no";
+                PasswordAuthentication = false;
+                KbdInteractiveAuthentication = false;
+
+                Macs = lib.mkForce ["hmac-sha2-512-etm@openssh.com"];
+                Ciphers = lib.mkForce ["chacha20-poly1305@openssh.com"];
+                KexAlgorithms = lib.mkForce ["mlkem768x25519-sha256"];
+
+                AllowUsers =
+                  lib.attrNames
+                  cfg.users;
+
+                Banner =
+                  lib.mkIf
+                  (cfg.banner != null)
+                  "${pkgs.writeText "Banner" cfg.banner}";
+              };
+            };
+          };
+
+          users.users =
+            lib.mapAttrs
+            (_: value: {openssh.authorizedKeys.keys = value.authorizedKeys;})
+            cfg.users;
+
+          networking = {
+            firewall = {
+              enable = true;
+              allowedTCPPorts = [
+                cfg.port
+              ];
             };
           };
         };
       };
 
-      config = let
-        cfg = config.features.openssh;
-      in {
+      opensshFail2ban = {
         services = {
-          openssh = {
-            enable = true;
-            ports = [cfg.port];
-            openFirewall = false;
-
-            settings = {
-              PermitRootLogin = "no";
-              PasswordAuthentication = false;
-              KbdInteractiveAuthentication = false;
-
-              Macs = lib.mkForce ["hmac-sha2-512-etm@openssh.com"];
-              Ciphers = lib.mkForce ["chacha20-poly1305@openssh.com"];
-              KexAlgorithms = lib.mkForce ["mlkem768x25519-sha256"];
-
-              AllowUsers =
-                lib.attrNames
-                cfg.users;
-
-              Banner =
-                lib.mkIf
-                (cfg.banner != null)
-                "${pkgs.writeText "Banner" cfg.banner}";
-            };
-          };
-
           fail2ban = {
-            enable = true;
-            maxretry = 2;
-
-            bantime = "2h";
-            bantime-increment = {
-              enable = true;
-              multipliers = "1 2 4 8 16 32 64";
-              rndtime = "2h";
-            };
-
             jails = {
               sshd = {
                 settings = {
@@ -97,13 +114,6 @@
             };
           };
         };
-
-        users.users =
-          lib.mapAttrs
-          (_: value: {openssh.authorizedKeys.keys = value.authorizedKeys;})
-          cfg.users;
-
-        networking.firewall.allowedTCPPorts = [cfg.port];
       };
     };
   };

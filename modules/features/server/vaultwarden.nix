@@ -136,8 +136,7 @@
                 startAt = "*-*-* 3:00:00";
 
                 encryption = {
-                  mode = borg.encryption.mode;
-                  passCommand = borg.encryption.passCommand;
+                  inherit (borg.encryption) mode passCommand;
                 };
 
                 inherit (borg) environment;
