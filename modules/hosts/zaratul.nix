@@ -1,13 +1,5 @@
 {self, ...}: {
   flake = {
-    nixosConfigurations.zaratulVM = self.lib.mkNixosSystem {
-      modules = [
-        self.nixosModules.zaratul
-        self.nixosModules.zaratulHardware
-        self.nixosModules.vm
-      ];
-    };
-
     nixosConfigurations.zaratul = self.lib.mkNixosSystem {
       modules = [
         self.nixosModules.zaratul

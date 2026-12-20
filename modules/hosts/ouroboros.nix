@@ -1,13 +1,5 @@
 {self, ...}: {
   flake = {
-    nixosConfigurations.ouroborosVM = self.lib.mkNixosSystem {
-      modules = [
-        self.nixosModules.ouroboros
-        self.nixosModules.ouroborosHardware
-        self.nixosModules.vm
-      ];
-    };
-
     nixosConfigurations.ouroboros = self.lib.mkNixosSystem {
       modules = [
         self.nixosModules.ouroboros
@@ -35,9 +27,8 @@
           name = "ouroboros";
         };
 
-        disko = {
-          main = "";
-        };
+        # TODO: Replace with real disk id
+        disko.main = "placeholder-disk-id";
       };
 
       features = let
@@ -51,7 +42,7 @@
         };
 
         borg = {
-          repo = name: "ssh://u561700@u561700.your-storagebox.de:23/./${name}";
+          repo = "ssh://u561700@u561700.your-storagebox.de:23/./";
 
           environment = {
             BORG_RSH = "ssh -i /root/.ssh/hetzner";
@@ -110,14 +101,6 @@
             directories = [
               {
                 directory = ".ssh";
-                mode = "0700";
-              }
-              {
-                directory = ".config/borg";
-                mode = "0700";
-              }
-              {
-                directory = ".cache/borg";
                 mode = "0700";
               }
             ];

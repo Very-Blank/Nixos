@@ -9,64 +9,72 @@
         inputs.preservation.nixosModules.default
       ];
 
-      config = lib.mkIf (config.core.host.type == "live") {
-        preservation = {
-          enable = true;
+      config = lib.mkMerge [
+        {
+          preservation = {
+            enable = lib.mkDefault true;
 
-          preserveAt."/persistent" = {
-            directories = [
-              "/var/log"
-              "/var/lib/bluetooth"
-              "/var/lib/NetworkManager"
-              "/var/lib/systemd/timers"
-              "/var/lib/systemd/coredump"
-              "/var/lib/systemd/random-seed"
-              "/etc/NetworkManager/system-connections"
-              {
-                directory = "/tmp";
-                mode = "1777";
-              }
-              {
-                directory = "/var/lib/nixos";
-                inInitrd = true;
-              }
+            preserveAt."/persistent" = {
+              directories = [
+                "/var/log"
+                "/var/lib/bluetooth"
+                "/var/lib/NetworkManager"
+                "/var/lib/systemd/timers"
+                "/var/lib/systemd/coredump"
+                "/var/lib/systemd/random-seed"
+                "/etc/NetworkManager/system-connections"
+                {
+                  directory = "/tmp";
+                  mode = "1777";
+                }
+                {
+                  directory = "/var/lib/nixos";
+                  inInitrd = true;
+                }
+              ];
+
+              files = [
+                {
+                  file = "/var/lib/sops/age/key.txt";
+                  inInitrd = true;
+                  mode = "0600";
+                }
+                {
+                  file = "/etc/machine-id";
+                  inInitrd = true;
+                  how = "symlink";
+                  configureParent = true;
+                }
+              ];
+            };
+          };
+        }
+
+        (lib.mkIf config.preservation.enable {
+          boot = {
+            tmp.cleanOnBoot = true;
+
+            initrd.systemd.tmpfiles.settings.preservation."/sysroot/persistent/etc/machine-id".f = {
+              argument = "uninitialized";
+            };
+          };
+
+          systemd.services.systemd-machine-id-commit = {
+            unitConfig.ConditionPathIsMountPoint = [
+              ""
+              "/persistent/etc/machine-id"
             ];
-
-            files = [
-              {
-                file = "/var/lib/sops/age/key.txt";
-                inInitrd = true;
-                mode = "0600";
-              }
-              {
-                file = "/etc/machine-id";
-                inInitrd = true;
-                how = "symlink";
-                configureParent = true;
-              }
+            serviceConfig.ExecStart = [
+              ""
+              "systemd-machine-id-setup --commit --root /persistent"
             ];
           };
-        };
+        })
 
-        boot = {
-          tmp.cleanOnBoot = true;
-
-          initrd.systemd.tmpfiles.settings.preservation."/sysroot/persistent/etc/machine-id".f = {
-            argument = "uninitialized";
-          };
-        };
-
-        systemd.services.systemd-machine-id-commit = {
-          unitConfig.ConditionPathIsMountPoint = [
-            ""
-            "/persistent/etc/machine-id"
-          ];
-          serviceConfig.ExecStart = [
-            ""
-            "systemd-machine-id-setup --commit --root /persistent"
-          ];
-        };
-      };
+        {
+          virtualisation.vmVariant.preservation.enable = lib.mkForce false;
+        }
+      ];
     };
   };
 }

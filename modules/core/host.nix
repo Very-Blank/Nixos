@@ -10,15 +10,6 @@
               type = lib.types.nonEmptyStr;
             };
 
-            type = lib.mkOption {
-              type = lib.types.enum [
-                "live"
-                "vm"
-              ];
-              description = "Is the system a VM or not.";
-              default = "live";
-            };
-
             features = lib.mkOption {
               type = lib.types.listOf (lib.types.enum [
                 "battery"

@@ -40,7 +40,7 @@
                 inherit (config.services.nextcloud.package.packages.apps) calendar tasks bookmarks deck;
               };
 
-              https = true;
+              https = config.features.nginx.ssl or false;
               extraAppsEnable = true;
               configureRedis = true;
               maxUploadSize = "1G";
@@ -271,12 +271,16 @@
         };
       };
 
-      nextcloudNginx = {config, ...}: {
+      nextcloudNginx = {
+        lib,
+        config,
+        ...
+      }: {
         services = {
           nginx = {
             virtualHosts.${config.features.nextcloud.domain} = {
-              useACMEHost = config.features.nginx.domain;
-              forceSSL = true;
+              useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
+              forceSSL = lib.mkIf config.features.nginx.ssl true;
             };
           };
         };

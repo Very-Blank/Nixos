@@ -38,112 +38,113 @@
 
       config = let
         cfg = config.core.disko;
-      in
-        lib.mkIf (config.core.host.type == "live") {
-          fileSystems = {
-            "/nix".neededForBoot = true;
-            "/persistent".neededForBoot = true;
+      in {
+        fileSystems = lib.mkIf config.disko.enableConfig {
+          "/nix".neededForBoot = true;
+          "/persistent".neededForBoot = true;
+        };
+
+        disko.devices = {
+          nodev = {
+            "/" = {
+              fsType = "tmpfs";
+              mountOptions = [
+                "size=50%"
+                "mode=755"
+              ];
+            };
           };
 
-          disko.devices = {
-            nodev = {
-              "/" = {
-                fsType = "tmpfs";
-                mountOptions = [
-                  "size=50%"
-                  "mode=755"
-                ];
-              };
-            };
+          disk = lib.mkMerge [
+            {
+              main = {
+                device = "/dev/disk/by-id/${cfg.main}";
+                type = "disk";
 
-            disk = lib.mkMerge [
-              {
-                main = {
-                  device = "/dev/disk/by-id/${cfg.main}";
-                  type = "disk";
+                content = {
+                  type = "gpt";
 
-                  content = {
-                    type = "gpt";
+                  partitions = {
+                    boot = {
+                      name = "boot";
+                      size = "1M";
+                      type = "EF02";
+                    };
 
-                    partitions = {
-                      boot = {
-                        name = "boot";
-                        size = "1M";
-                        type = "EF02";
+                    esp = {
+                      name = "ESP";
+                      size = "1G";
+                      type = "EF00";
+
+                      content = {
+                        type = "filesystem";
+                        format = "vfat";
+                        mountpoint = "/boot";
                       };
+                    };
 
-                      esp = {
-                        name = "ESP";
-                        size = "1G";
-                        type = "EF00";
+                    swap = {
+                      size = "8G";
 
-                        content = {
-                          type = "filesystem";
-                          format = "vfat";
-                          mountpoint = "/boot";
-                        };
+                      content = {
+                        type = "swap";
+                        resumeDevice = true;
                       };
+                    };
 
-                      swap = {
-                        size = "8G";
+                    root = {
+                      name = "root";
+                      size = "100%";
 
-                        content = {
-                          type = "swap";
-                          resumeDevice = true;
-                        };
-                      };
+                      content = {
+                        type = "btrfs";
+                        extraArgs = ["-f"];
 
-                      root = {
-                        name = "root";
-                        size = "100%";
+                        subvolumes = {
+                          "/persistent" = {
+                            mountpoint = "/persistent";
+                            mountOptions = ["subvol=persistent" "noatime"];
+                          };
 
-                        content = {
-                          type = "btrfs";
-                          extraArgs = ["-f"];
-
-                          subvolumes = {
-                            "/persistent" = {
-                              mountpoint = "/persistent";
-                              mountOptions = ["subvol=persistent" "noatime"];
-                            };
-
-                            "/nix" = {
-                              mountpoint = "/nix";
-                              mountOptions = ["subvol=nix" "noatime"];
-                            };
+                          "/nix" = {
+                            mountpoint = "/nix";
+                            mountOptions = ["subvol=nix" "noatime"];
                           };
                         };
                       };
                     };
                   };
                 };
-              }
-              (lib.mapAttrs (
-                  name: opts: {
-                    device = "/dev/disk/by-id/${opts.id}";
-                    type = "disk";
+              };
+            }
+            (lib.mapAttrs (
+                name: opts: {
+                  device = "/dev/disk/by-id/${opts.id}";
+                  type = "disk";
 
-                    content = {
-                      type = "gpt";
-                      partitions = {
-                        ${name} = {
-                          label = "disk-${name}";
-                          size = "100%";
-                          content = {
-                            type = "filesystem";
-                            format = "ext4";
-                            inherit (opts) mountpoint;
-                            mountOptions = ["noatime" "nofail"];
-                          };
+                  content = {
+                    type = "gpt";
+                    partitions = {
+                      ${name} = {
+                        label = "disk-${name}";
+                        size = "100%";
+                        content = {
+                          type = "filesystem";
+                          format = "ext4";
+                          inherit (opts) mountpoint;
+                          mountOptions = ["noatime" "nofail"];
                         };
                       };
                     };
-                  }
-                )
-                cfg.extra)
-            ];
-          };
+                  };
+                }
+              )
+              cfg.extra)
+          ];
         };
+
+        virtualisation.vmVariant.disko.enableConfig = lib.mkForce false;
+      };
     };
   };
 }

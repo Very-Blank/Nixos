@@ -34,17 +34,21 @@
           cfg = config.features.vaultwarden;
         in {
           sops = {
-            secrets = {
+            secrets = lib.mkIf config.core.sops.enable {
               "services/vaultwarden/env".sopsFile = root + /secrets/services/vaultwarden.yaml;
             };
           };
 
           services.vaultwarden = {
             enable = true;
-            environmentFile = config.sops.secrets."services/vaultwarden/env".path;
+            environmentFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/vaultwarden/env".path;
 
             config = {
-              DOMAIN = "https://${cfg.domain}";
+              DOMAIN = "${
+                if (config.features.nginx.ssl or false)
+                then "https"
+                else "http"
+              }://${cfg.domain}";
               SIGNUPS_ALLOWED = false;
 
               ROCKET_ADDRESS = "127.0.0.1";
@@ -226,12 +230,16 @@
         };
       };
 
-      vaultwardenNginx = {config, ...}: {
+      vaultwardenNginx = {
+        lib,
+        config,
+        ...
+      }: {
         services = {
           nginx = {
             virtualHosts.${config.features.vaultwarden.domain} = {
-              useACMEHost = config.features.nginx.domain;
-              forceSSL = true;
+              useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
+              forceSSL = lib.mkIf config.features.nginx.ssl true;
 
               locations = {
                 "/" = {

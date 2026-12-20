@@ -24,6 +24,12 @@
               domain = lib.mkOption {
                 type = lib.types.singleLineStr;
               };
+
+              ssl = lib.mkOption {
+                type = lib.types.bool;
+                default = true;
+                description = "Whether to enable HTTPS/ACME TLS for nginx virtual hosts.";
+              };
             };
           };
         };
@@ -88,8 +94,8 @@
               '';
 
               virtualHosts.${cfg.domain} = {
-                useACMEHost = cfg.domain;
-                forceSSL = true;
+                useACMEHost = lib.mkIf cfg.ssl cfg.domain;
+                forceSSL = lib.mkIf cfg.ssl true;
 
                 root = inputs.sefirah.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
@@ -107,8 +113,8 @@
               };
 
               virtualHosts."*.${cfg.domain}" = {
-                useACMEHost = cfg.domain;
-                forceSSL = true;
+                useACMEHost = lib.mkIf cfg.ssl cfg.domain;
+                forceSSL = lib.mkIf cfg.ssl true;
 
                 extraConfig = httpSecurityHeaders;
 
@@ -129,9 +135,11 @@
 
           users = {
             users = {
-              "nginx".extraGroups = ["acme"];
+              "nginx".extraGroups = lib.mkIf cfg.ssl ["acme"];
             };
           };
+
+          virtualisation.vmVariant.features.nginx.ssl = lib.mkForce false;
         };
       };
 

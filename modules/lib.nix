@@ -18,6 +18,7 @@
               self.nixosModules.unfree
               self.nixosModules.boot
               self.nixosModules.services
+              self.nixosModules.vm
               inputs.hjem.nixosModules.default
             ]
             ++ modules;

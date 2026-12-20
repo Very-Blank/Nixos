@@ -1,13 +1,5 @@
 {self, ...}: {
   flake = {
-    nixosConfigurations.hermesVM = self.lib.mkNixosSystem {
-      modules = [
-        self.nixosModules.hermes
-        self.nixosModules.hermesHardware
-        self.nixosModules.vm
-      ];
-    };
-
     nixosConfigurations.hermes = self.lib.mkNixosSystem {
       modules = [
         self.nixosModules.hermes

@@ -24,11 +24,13 @@
       config = let
         cfg = config.features.cloudflare-dyndns;
       in {
-        sops.secrets."services/cloudflare/token" = {
-          sopsFile = root + /secrets/services/cloudflare.yaml;
+        sops.secrets = lib.mkIf config.core.sops.enable {
+          "services/cloudflare/token" = {
+            sopsFile = root + /secrets/services/cloudflare.yaml;
+          };
         };
 
-        security.acme = {
+        security.acme = lib.mkIf ((config.features.nginx.ssl or false) && config.core.sops.enable) {
           acceptTerms = true;
           defaults.email = cfg.acme.email;
 
@@ -42,7 +44,7 @@
         };
 
         services = {
-          cloudflare-dyndns = {
+          cloudflare-dyndns = lib.mkIf config.core.sops.enable {
             enable = true;
             apiTokenFile = config.sops.secrets."services/cloudflare/token".path;
 
