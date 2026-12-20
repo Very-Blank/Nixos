@@ -187,7 +187,7 @@
               jobs."vaultwarden" = let
                 borg = config.features.borg;
               in {
-                repo = borg.repo "vaultwarden-backup";
+                repo = "vaultwarden-backup";
                 archiveBaseName = "vaultwarden-archive";
 
                 doInit = true; # This just makes things easier.

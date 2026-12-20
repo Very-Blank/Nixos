@@ -215,7 +215,7 @@
         services = {
           borgbackup = {
             jobs."nextcloud" = {
-              repo = config.features.borg.repo "nextcloud-backup";
+              repo = "nextcloud-backup";
               archiveBaseName = "nextcloud-archive";
 
               doInit = true;

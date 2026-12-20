@@ -18,13 +18,27 @@
         ...
       }: {
         options = {
+          services = {
+            borgbackup = {
+              jobs = lib.mkOption {
+                type = lib.types.attrsOf (lib.types.submodule {
+                  options = {
+                    repo = lib.mkOption {
+                      apply = config.features.borg.repo;
+                    };
+                  };
+                });
+              };
+            };
+          };
+
           features = {
             borg = {
               repo = lib.mkOption {
-                description = "Base path or URL to the repos. Evaluates to a function taking a repo name and appending it.";
-                type = lib.types.nonEmptyStr;
-                example = "/var/repos";
-                apply = base: name: "${lib.removeSuffix "/" base}/${name}";
+                description = "Path to the repos.";
+                type = lib.types.functionTo lib.types.nonEmptyStr;
+                default = name: name;
+                example = name: "/var/repos/${name}";
               };
 
               encryption = {
