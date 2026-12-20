@@ -93,32 +93,44 @@
                 limit_req_zone $binary_remote_addr zone=ip:10m rate=5r/s;
               '';
 
-              virtualHosts.${cfg.domain} = {
-                useACMEHost = lib.mkIf cfg.ssl cfg.domain;
-                forceSSL = lib.mkIf cfg.ssl true;
-
-                root = inputs.sefirah.packages.${pkgs.stdenv.hostPlatform.system}.default;
-
-                extraConfig = httpSecurityHeaders;
-
-                locations."/" = {
-                  index = "index.html";
-                  tryFiles = "$uri $uri/ /index.html";
-
-                  extraConfig = ''
-                    limit_req zone=ip burst=12 delay=8;
-                    limit_req_status 418;
-                  '';
+              virtualHosts = {
+                "_" = {
+                  default = true;
+                  rejectSSL = lib.mkIf cfg.ssl true;
+                  locations = {
+                    "/" = {
+                      return = "444";
+                    };
+                  };
                 };
-              };
 
-              virtualHosts."*.${cfg.domain}" = {
-                useACMEHost = lib.mkIf cfg.ssl cfg.domain;
-                forceSSL = lib.mkIf cfg.ssl true;
+                ${cfg.domain} = {
+                  useACMEHost = lib.mkIf cfg.ssl cfg.domain;
+                  forceSSL = lib.mkIf cfg.ssl true;
 
-                extraConfig = httpSecurityHeaders;
+                  root = inputs.sefirah.packages.${pkgs.stdenv.hostPlatform.system}.default;
 
-                globalRedirect = cfg.domain;
+                  extraConfig = httpSecurityHeaders;
+
+                  locations."/" = {
+                    index = "index.html";
+                    tryFiles = "$uri $uri/ /index.html";
+
+                    extraConfig = ''
+                      limit_req zone=ip burst=12 delay=8;
+                      limit_req_status 418;
+                    '';
+                  };
+                };
+
+                "*.${cfg.domain}" = {
+                  useACMEHost = lib.mkIf cfg.ssl cfg.domain;
+                  forceSSL = lib.mkIf cfg.ssl true;
+
+                  extraConfig = httpSecurityHeaders;
+
+                  globalRedirect = cfg.domain;
+                };
               };
             };
           };
@@ -158,6 +170,7 @@
               nginx = {
                 settings = {
                   backend = "auto";
+                  port = "http,https";
                   filter = "nginx";
                   logpath = "/var/log/nginx/access.log";
 
@@ -173,7 +186,9 @@
         environment.etc = {
           "fail2ban/filter.d/nginx.local".text = lib.mkDefault (lib.mkAfter ''
             [Definition]
-            failregex = ^<HOST>.*(GET /(wp-|admin|boaform|phpmyadmin|\.env|\.git)|\.(dll|so|cfm|asp)|(\?|&)(=PHPB8B5F2A0-3C92-11d3-A3A9-4C7B08C10000|=PHPE9568F36-D428-11d2-A769-00AA001ACF42|=PHPE9568F35-D428-11d2-A769-00AA001ACF42|=PHPE9568F34-D428-11d2-A769-00AA001ACF42)|\\x[0-9a-zA-Z]{2})
+            failregex = ^<HOST> - \S+ \[[^\]]+\] "(?:GET|POST|HEAD) /(?:wp-|boaform|phpmyadmin|\.env|\.git)
+                        ^<HOST> - \S+ \[[^\]]+\] "(?:GET|POST|HEAD) \S+\.(?:dll|so|cfm|asp)(?:\?|\s)
+                        ^<HOST> - \S+ \[[^\]]+\] "[^"]*\\x[0-9a-fA-F]{2}
           '');
         };
       };

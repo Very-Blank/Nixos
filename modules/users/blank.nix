@@ -60,9 +60,6 @@
 
               extraGroups = [
                 "wheel"
-                "video"
-                "input"
-                "audio"
               ];
 
               packages = with packages; [

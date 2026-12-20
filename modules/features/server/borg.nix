@@ -95,18 +95,20 @@
       borgPersistent = {
         preservation = {
           preserveAt."/persistent" = {
-            users.root = {
-              directories = [
-                {
-                  directory = ".config/borg";
-                  mode = "0700";
-                }
-                {
-                  directory = ".cache/borg";
-                  mode = "0700";
-                }
-              ];
-            };
+            directories = [
+              {
+                directory = "/root/.config/borg";
+                user = "root";
+                group = "root";
+                mode = "0700";
+              }
+              {
+                directory = "/root/.cache/borg";
+                user = "root";
+                group = "root";
+                mode = "0700";
+              }
+            ];
           };
         };
       };

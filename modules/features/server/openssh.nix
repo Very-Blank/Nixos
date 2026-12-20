@@ -110,7 +110,7 @@
         };
       };
 
-      opensshFail2ban = {
+      opensshFail2ban = {config, ...}: {
         services = {
           fail2ban = {
             jails = {
@@ -118,6 +118,7 @@
                 settings = {
                   backend = "systemd";
                   mode = "aggressive";
+                  port = toString config.features.openssh.port;
                   bantime = "2h";
                   maxretry = 2;
                 };

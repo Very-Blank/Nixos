@@ -9,13 +9,24 @@
 
       configFile = pkgs.writeTextFile {
         name = "config";
-        text = lib.strings.concatStringsSep "\n" (map (host: ''
-            Host ${host.match}
-              HostName ${host.name}
-              IdentityFile ${host.identityFile}
-              User ${host.user}
-          '')
-          cfg.hosts);
+        text = lib.strings.concatStringsSep "\n" (
+          (map (host: ''
+              Host ${host.match}
+                HostName ${host.name}
+                IdentityFile ${host.identityFile}
+                IdentitiesOnly yes
+                User ${host.user}
+            '')
+            cfg.hosts)
+          ++ [
+            ''
+              Host *
+                HashKnownHosts yes
+                ForwardAgent no
+                ForwardX11 no
+            ''
+          ]
+        );
         checkPhase = ''
           ${lib.getExe' pkgs.openssh "ssh"} -T -G -F $target localhost > /dev/null
         '';

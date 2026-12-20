@@ -55,6 +55,8 @@
             "flakes"
           ];
 
+          allowed-users = ["root" "@wheel"];
+
           auto-optimise-store = true;
         };
 

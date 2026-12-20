@@ -22,7 +22,12 @@
         preservation = {
           preserveAt."/persistent" = {
             directories = [
-              "/etc/mullvad-vpn"
+              {
+                directory = "/etc/mullvad-vpn";
+                user = "root";
+                group = "root";
+                mode = "0700";
+              }
             ];
           };
         };

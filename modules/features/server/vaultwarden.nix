@@ -208,10 +208,11 @@
                 privateTmp = true;
 
                 preHook = ''
-                  mkdir /tmp/vaultwarden/
+                  umask 0077
+                  mkdir -m 0700 /tmp/vaultwarden
                   ${pkgs.sqlite}/bin/sqlite3 /var/lib/vaultwarden/db.sqlite3 "VACUUM INTO '/tmp/vaultwarden/db.sqlite3'"
                   if [ -d /var/lib/vaultwarden/attachments ]; then
-                      cp -r /var/lib/vaultwarden/attachments /tmp/vaultwarden/attachments
+                      cp -a /var/lib/vaultwarden/attachments /tmp/vaultwarden/attachments
                   fi
 
                   chown -R vaultwarden:vaultwarden /tmp/vaultwarden
@@ -240,6 +241,15 @@
             virtualHosts.${config.features.vaultwarden.domain} = {
               useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
               forceSSL = lib.mkIf config.features.nginx.ssl true;
+
+              extraConfig =
+                ''
+                  add_header X-Frame-Options "SAMEORIGIN" always;
+                  add_header Referrer-Policy "same-origin" always;
+                ''
+                + lib.optionalString config.features.nginx.ssl ''
+                  add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+                '';
 
               locations = {
                 "/" = {

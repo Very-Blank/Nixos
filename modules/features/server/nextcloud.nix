@@ -242,10 +242,11 @@
               # Because borg doesn't seem to have an option to ignore symlinks,
               # we filter them ourself.
               preHook = ''
+                umask 0077
                 ${lib.getExe config.services.nextcloud.occ} maintenance:mode --on
 
-                mkdir /tmp/nextcloud
-                cp -rf /var/lib/nextcloud/config /tmp/nextcloud/
+                mkdir -m 0700 /tmp/nextcloud
+                cp -a /var/lib/nextcloud/config /tmp/nextcloud/
                 find /tmp/nextcloud/config/ -type l -delete
 
                 ${lib.getExe' pkgs.util-linux "runuser"} -l postgres -c '${lib.getExe' pkgs.postgresql "pg_dump"} -d nextcloud' > /tmp/nextcloud/nextcloud-database.bak

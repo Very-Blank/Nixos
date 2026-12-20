@@ -427,13 +427,15 @@
           export FONTCONFIG_FILE=${fontsConf}
 
           state="\$HOME/.librewolf"
-          mkdir -p "\$state"
+          mkdir -p -m 700 "\$state"
 
           hash=$(basename "$out" | cut -d- -f1)
 
-          base="\$XDG_RUNTIME_DIR"
-          [ -n "\$base" ] || base=/tmp
-          dir="\$base/librewolf-\$hash"
+          if [ -z "\$XDG_RUNTIME_DIR" ] || [ ! -d "\$XDG_RUNTIME_DIR" ]; then
+            echo "XDG_RUNTIME_DIR is not set" >&2
+            exit 1
+          fi
+          dir="\$XDG_RUNTIME_DIR/librewolf-\$hash"
 
           if [ -d "\$dir" ]; then
             exec $out/bin/.librewolf --profile "\$dir" "\$@"
@@ -465,7 +467,10 @@
         preserveAt."/persistent" = {
           users.${user} = {
             directories = [
-              ".librewolf"
+              {
+                directory = ".librewolf";
+                mode = "0700";
+              }
             ];
           };
         };

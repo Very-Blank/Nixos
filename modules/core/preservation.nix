@@ -17,12 +17,17 @@
             preserveAt."/persistent" = {
               directories = [
                 "/var/log"
-                "/var/lib/bluetooth"
+                {
+                  directory = "/var/lib/bluetooth";
+                  mode = "0700";
+                }
                 "/var/lib/NetworkManager"
                 "/var/lib/systemd/timers"
                 "/var/lib/systemd/coredump"
-                "/var/lib/systemd/random-seed"
-                "/etc/NetworkManager/system-connections"
+                {
+                  directory = "/etc/NetworkManager/system-connections";
+                  mode = "0700";
+                }
                 {
                   directory = "/tmp";
                   mode = "1777";
@@ -38,6 +43,15 @@
                   file = "/var/lib/sops/age/key.txt";
                   inInitrd = true;
                   mode = "0600";
+                  configureParent = true;
+                  parent = {
+                    mode = "0700";
+                  };
+                }
+                {
+                  file = "/var/lib/systemd/random-seed";
+                  mode = "0600";
+                  configureParent = true;
                 }
                 {
                   file = "/etc/machine-id";

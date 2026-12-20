@@ -45,7 +45,7 @@
           repo = "ssh://u561700@u561700.your-storagebox.de:23/./";
 
           environment = {
-            BORG_RSH = "ssh -i /root/.ssh/hetzner";
+            BORG_RSH = "ssh -i /root/.ssh/hetzner -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes";
           };
         };
 
@@ -101,14 +101,14 @@
 
       preservation = {
         preserveAt."/persistent" = {
-          users.root = {
-            directories = [
-              {
-                directory = ".ssh";
-                mode = "0700";
-              }
-            ];
-          };
+          directories = [
+            {
+              directory = "/root/.ssh";
+              user = "root";
+              group = "root";
+              mode = "0700";
+            }
+          ];
         };
       };
     };
