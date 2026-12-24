@@ -571,11 +571,7 @@
                             implementation = "AuthRequest";
 
                             authn_strategies = [
-                              {
-                                name = "HeaderAuthorization";
-                                schemes = ["Basic"];
-                                scheme_basic_cache_lifespan = 0;
-                              }
+                              {name = "CookieSession";}
                             ];
                           };
                         };
