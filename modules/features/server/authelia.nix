@@ -408,29 +408,28 @@
                     options = {
                       authelia = {
                         forwardAuth = {
-                          enable = lib.mkOption ''
+                          enable = lib.mkEnableOption ''
                             Enable forwardAuth for this virtual host service.
                           '';
 
-                          locations = {
-                            type = lib.mkOption {
-                              type = lib.types.attrsOf (lib.types.submodule {
-                                options = {
-                                  attributes = lib.mkOption {
-                                    type = lib.types.listOf (lib.types.enum [
-                                      "user"
-                                      "groups"
-                                      "name"
-                                      "email"
-                                    ]);
+                          locations = lib.mkOption {
+                            type = lib.types.attrsOf (lib.types.submodule {
+                              options = {
+                                attributes = lib.mkOption {
+                                  type = lib.types.listOf (lib.types.enum [
+                                    "user"
+                                    "groups"
+                                    "name"
+                                    "email"
+                                  ]);
 
-                                    default = [];
-                                  };
+                                  default = [];
                                 };
-                              });
-                            };
+                              };
+                            });
+
+                            default = {};
                           };
-                          default = {};
                         };
                       };
 
@@ -514,7 +513,7 @@
 
                     config = {
                       locations = {
-                        "${cfg.authzLocation}" = lib.mkIf (enabled && forwardAuth.enable) {
+                        "= ${cfg.authzLocation}" = lib.mkIf (enabled && forwardAuth.enable) {
                           proxyPass = "http://127.0.0.1:9091/api/authz/auth-request";
                           recommendedProxySettings = false;
 
@@ -567,7 +566,7 @@
                     '';
                   }
                 )
-                vhost.authelia.forwardAuth
+                vhost.authelia.forwardAuth.locations
             )
             config.services.nginx.virtualHosts
           );

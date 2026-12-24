@@ -6,6 +6,7 @@
           self.nixosModules.navidromeBase
           self.nixosModules.navidromeNginx
           self.nixosModules.navidromeAutheliaNginx
+          self.nixosModules.navidromePersistent
         ];
       };
 
@@ -90,6 +91,8 @@
             virtualHosts.${config.features.navidrome.domain} = {
               authelia = {
                 forwardAuth = {
+                  enable = true;
+
                   "/" = {
                     attributes = ["user"];
                   };
