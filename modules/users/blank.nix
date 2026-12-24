@@ -106,11 +106,11 @@
           };
         };
 
-        virtualisation.vmVariant = {config, ...}: {
+        virtualisation.vmVariant = {
           users = {
             users = {
               ${user} = {
-                password = lib.mkIf (!config.core.sops.enable) "test";
+                password = "test";
               };
             };
           };

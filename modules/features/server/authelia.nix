@@ -42,7 +42,7 @@
           cfg = config.features.authelia;
         in {
           sops = {
-            secrets = {
+            secrets = lib.mkIf config.core.sops.enable {
               "services/authelia/jwt_secret" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
                 restartUnits = ["authelia-main.service"];
@@ -71,7 +71,7 @@
                 main = {
                   enable = true;
 
-                  secrets = {
+                  secrets = lib.mkIf config.core.sops.enable {
                     jwtSecretFile = config.sops.secrets."services/authelia/jwt_secret".path;
                     storageEncryptionKeyFile = config.sops.secrets."services/authelia/storage_encryption_key".path;
                   };
@@ -118,7 +118,7 @@
                         disable = true;
                       };
 
-                      file = {
+                      file = lib.mkIf config.core.sops.enable {
                         inherit (config.sops.secrets."services/authelia/users_database") path;
                       };
                     };
@@ -172,10 +172,24 @@
           };
 
           systemd = {
-            services = {
+            services = lib.mkIf config.services.authelia.instances.main.enable {
               authelia-main = {
                 serviceConfig = {
                   MemoryMax = "512M";
+                };
+              };
+            };
+          };
+
+          virtualisation = {
+            vmVariant = {
+              services = {
+                authelia = {
+                  instances = {
+                    main = {
+                      enable = lib.mkForce false;
+                    };
+                  };
                 };
               };
             };
@@ -233,7 +247,7 @@
         config,
         ...
       }: {
-        config = {
+        config = lib.mkIf config.services.authelia.instances.main.enable {
           assertions = [
             {
               assertion = let wrapper = config.services.borgbackup.jobs."authelia".wrapper; in wrapper != null && wrapper != "";

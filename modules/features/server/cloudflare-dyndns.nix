@@ -30,23 +30,23 @@
           };
         };
 
-        security.acme = lib.mkIf ((config.features.nginx.ssl or false) && config.core.sops.enable) {
+        security.acme = lib.mkIf (config.features.nginx.ssl or false) {
           acceptTerms = true;
           defaults.email = cfg.acme.email;
 
           certs.${cfg.domain} = {
             extraDomainNames = ["*.${cfg.domain}"];
             dnsProvider = "cloudflare";
-            credentialFiles = {
+            credentialFiles = lib.mkIf config.core.sops.enable {
               "CLOUDFLARE_DNS_API_TOKEN_FILE" = config.sops.secrets."services/cloudflare/token".path;
             };
           };
         };
 
         services = {
-          cloudflare-dyndns = lib.mkIf config.core.sops.enable {
+          cloudflare-dyndns = {
             enable = true;
-            apiTokenFile = config.sops.secrets."services/cloudflare/token".path;
+            apiTokenFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/cloudflare/token".path;
 
             domains = [
               cfg.domain
@@ -65,6 +65,16 @@
                 mode = "0750";
               }
             ];
+          };
+        };
+
+        virtualisation = {
+          vmVariant = {
+            services = {
+              cloudflare-dyndns = {
+                enable = lib.mkForce false;
+              };
+            };
           };
         };
       };
