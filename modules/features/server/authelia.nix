@@ -3,6 +3,7 @@
   root,
   ...
 }: {
+  ## don't hardcode the name authelia-main get it from the config.
   flake = {
     nixosModules = {
       authelia = {
@@ -29,7 +30,15 @@
 
               baseDomain = lib.mkOption {
                 type = lib.types.singleLineStr;
-                description = "Base domain used for Authelia session cookies, TOTP issuer, and access control rules.";
+                description = ''
+                  Base domain used for Authelia session cookies, TOTP issuer, and access control rules.
+                '';
+              };
+
+              authzLocation = lib.mkOption {
+                type = lib.types.nonEmptyStr;
+                default = "/internal/authelia/authz";
+                readOnly = true;
               };
             };
           };
@@ -39,7 +48,7 @@
           cfg = config.features.authelia;
         in {
           sops = {
-            secrets = lib.mkIf config.core.sops.enable {
+            secrets = {
               "services/authelia/jwt_secret" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
                 restartUnits = ["authelia-main.service"];
@@ -65,7 +74,7 @@
           services = {
             authelia = {
               instances = {
-                main = lib.mkIf config.core.sops.enable {
+                main = {
                   enable = true;
 
                   secrets = {
@@ -78,19 +87,23 @@
 
                     server = {
                       address = "tcp://127.0.0.1:9091/";
-                      disable_healthcheck = true;
+
                       endpoints = {
                         authz = {
                           auth-request = {
                             implementation = "AuthRequest";
+
                             authn_strategies = [
                               {
                                 name = "CookieSession";
+                                schemes = ["Basic"];
                               }
                             ];
                           };
                         };
                       };
+
+                      disable_healthcheck = true;
                     };
 
                     log = {
@@ -166,7 +179,7 @@
 
           systemd = {
             services = {
-              authelia-main = lib.mkIf config.core.sops.enable {
+              authelia-main = {
                 serviceConfig = {
                   MemoryMax = "512M";
                 };
@@ -181,7 +194,7 @@
         config,
         ...
       }: {
-        config = lib.mkIf config.core.sops.enable {
+        config = {
           services = {
             fail2ban = {
               jails = {
@@ -226,7 +239,7 @@
         config,
         ...
       }: {
-        config = lib.mkIf config.core.sops.enable {
+        config = {
           assertions = [
             {
               assertion = let wrapper = config.services.borgbackup.jobs."authelia".wrapper; in wrapper != null && wrapper != "";
@@ -379,26 +392,72 @@
         config,
         ...
       }: let
-        proxyExtraConfig = ''
-          client_max_body_size 64k;
-          proxy_http_version 1.1;
-          proxy_set_header Connection "";
-          proxy_redirect off;
-          proxy_set_header Host $host;
-          proxy_set_header X-Original-URL $scheme://$host$request_uri;
-          proxy_set_header X-Forwarded-Proto $scheme;
-          proxy_set_header X-Forwarded-Host $host;
-          proxy_set_header X-Forwarded-URI $request_uri;
-          proxy_set_header X-Forwarded-For $remote_addr;
-          proxy_set_header X-Real-IP $remote_addr;
-          proxy_set_header X-Authelia-URL "";
-          proxy_set_header X-Forwarded-Method "";
-          proxy_set_header X-Original-Method "";
-          proxy_buffers 4 32k;
-          proxy_busy_buffers_size 64k;
-        '';
+        cfg = config.features.authelia;
       in {
-        config = lib.mkIf config.core.sops.enable {
+        options = {
+          features = {
+            authelia = {
+              authzLocation = lib.mkOption {
+                type = lib.types.nonEmptyStr;
+                default = "/internal/authelia/authz";
+                readOnly = true;
+              };
+            };
+          };
+
+          services = {
+            nginx = {
+              virtualHosts = lib.mkOption {
+                type = lib.types.attrsOf (lib.types.submodule ({subConfig, ...}: {
+                  options = {
+                    locations = lib.mkOption {
+                      type = lib.types.attrsOf (lib.types.submodule {
+                        options = {
+                          authelia = {
+                            forwardAuth = {
+                              enable = lib.mkEnableOption ''
+                                Something about authelia.
+                              '';
+
+                              details = lib.mkOption {
+                                types = lib.types.enum [
+                                  "user"
+                                  "email"
+                                ];
+                              };
+                            };
+                          };
+                        };
+                      });
+                    };
+                  };
+
+                  # FIXME: (config.authelia.enable) should be replaced with a check that goes through all locations and check if forwardAuth was enabled.
+                  config = lib.mkIf (subConfig.authelia.enable) {
+                    locations =
+                      {
+                        "= ${cfg.authzLocation}" = cfg.authzLocation;
+                        "/" = {
+                          extraConfig =
+                            lib.mkAfter ''
+                            '';
+                        };
+                      }
+                      // ( # This needs a rework now.
+                        lib.genAttrs subConfig.locations (location: {
+                          extraConfig =
+                            lib.mkAfter ''
+                            '';
+                        })
+                      );
+                  };
+                }));
+              };
+            };
+          };
+        };
+
+        config = {
           services = {
             nginx = {
               virtualHosts = {
@@ -411,29 +470,80 @@
                   '';
 
                   locations = {
-                    "~ ^/api/(verify|authz)(/|$)" = {
-                      return = "404";
-                    };
-
-                    "~ ^/api/(firstfactor|secondfactor|user/session/elevation)" = {
-                      proxyPass = "http://127.0.0.1:9091";
-                      recommendedProxySettings = false;
-                      extraConfig =
-                        ''
-                          limit_req zone=ip burst=5 nodelay;
-                          limit_req_status 429;
-                        ''
-                        + proxyExtraConfig;
-                    };
-
                     "/" = {
                       proxyPass = "http://127.0.0.1:9091";
                       recommendedProxySettings = false;
-                      extraConfig =
-                        ''
-                          limit_req zone=ip burst=20 nodelay;
-                        ''
-                        + proxyExtraConfig;
+
+                      extraConfig = ''
+                        ## Headers
+                        proxy_set_header Host $host;
+                        proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                        proxy_set_header X-Forwarded-Proto $scheme;
+                        proxy_set_header X-Forwarded-Host $host;
+                        proxy_set_header X-Forwarded-URI $request_uri;
+                        proxy_set_header X-Forwarded-Ssl on;
+                        proxy_set_header X-Forwarded-For $remote_addr;
+                        proxy_set_header X-Real-IP $remote_addr;
+
+                        ## Basic Proxy Configuration
+                        client_body_buffer_size 128k;
+                        proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
+                        proxy_redirect  http://  $scheme://;
+                        proxy_http_version 1.1;
+                        proxy_cache_bypass $cookie_session;
+                        proxy_no_cache $cookie_session;
+                        proxy_buffers 64 256k;
+
+                        ## Trusted Proxies Configuration
+                        ## Please read the following documentation before configuring this:
+                        ##     https://www.authelia.com/integration/proxies/nginx/#trusted-proxies-and-integration-security
+                        # set_real_ip_from 10.0.0.0/8;
+                        # set_real_ip_from 172.16.0.0/12;
+                        # set_real_ip_from 192.168.0.0/16;
+                        # set_real_ip_from fc00::/7;
+                        real_ip_header X-Forwarded-For;
+                        real_ip_recursive on;
+
+                        ## Advanced Proxy Configuration
+                        send_timeout 5m;
+                        proxy_read_timeout 360;
+                        proxy_send_timeout 360;
+                        proxy_connect_timeout 360;
+                      '';
+                    };
+
+                    "/internal/authelia/authz" = {
+                      proxyPass = "http://127.0.0.1:9091";
+                      recommendedProxySettings = false;
+
+                      extraConfig = ''
+                        ## Essential Proxy Configuration
+                        internal;
+
+                        ## Headers
+                        ## The headers starting with X-* are required.
+                        proxy_set_header X-Original-Method $request_method;
+                        proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                        proxy_set_header X-Forwarded-For $remote_addr;
+                        proxy_set_header Content-Length "";
+                        proxy_set_header Connection "";
+
+                        ## Basic Proxy Configuration
+                        proxy_pass_request_body off;
+                        proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; # Timeout if the real server is dead
+                        proxy_redirect http:// $scheme://;
+                        proxy_http_version 1.1;
+                        proxy_cache_bypass $cookie_session;
+                        proxy_no_cache $cookie_session;
+                        proxy_buffers 4 32k;
+                        client_body_buffer_size 128k;
+
+                        ## Advanced Proxy Configuration
+                        send_timeout 5m;
+                        proxy_read_timeout 240;
+                        proxy_send_timeout 240;
+                        proxy_connect_timeout 240;
+                      '';
                     };
                   };
                 };
@@ -448,7 +558,7 @@
         config,
         ...
       }: {
-        config = lib.mkIf config.core.sops.enable {
+        config = {
           preservation = {
             preserveAt."/persistent" = {
               directories = [

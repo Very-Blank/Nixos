@@ -1,0 +1,93 @@
+{self, ...}: {
+  flake = {
+    nixosModules = {
+      navidrome = {
+        imports = [
+          self.nixosModules.navidromeBase
+          self.nixosModules.navidromeNginx
+        ];
+      };
+
+      navidromeBase = {lib, ...}: {
+        options = {
+          features = {
+            navidrome = {
+              domain = lib.mkOption {
+                type = lib.types.singleLineStr;
+              };
+            };
+          };
+        };
+
+        config = {
+          services = {
+            navidrome = {
+              enable = true;
+
+              # withPlugins = p: [
+              # ];
+
+              settings = {
+                MusicFolder = "/var/lib/navidrome";
+                # DB folder and also other data
+                DataFolder = "/var/lib/navidrome/data";
+                # error, warn, info, debug, trace
+                LogLevel = "info";
+                # BaseUrl = cfg.domain;
+
+                EnableInsightsCollector = false; # FUCK you!
+              };
+            };
+          };
+        };
+      };
+
+      navidromeBorgbackup = {
+      };
+
+      navidromeNginx = {
+        lib,
+        config,
+        ...
+      }: {
+        services = {
+          nginx = {
+            virtualHosts.${config.features.navidrome.domain} = {
+              useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
+              forceSSL = lib.mkIf config.features.nginx.ssl true;
+
+              extraConfig =
+                ''
+                ''
+                + lib.optionalString config.features.nginx.ssl ''
+                  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+                '';
+
+              locations = {
+                "/" = {
+                  proxyPass = "http://127.0.0.1:${toString config.services.navidrome.settings.Port}";
+                };
+              };
+            };
+          };
+        };
+      };
+
+      navidromeAuthelia = {
+        services = {
+          navidrome = {
+            settings = {
+              ExtAuth = {
+                TrustedSources = "127.0.0.1/32";
+                UserHeader = "Remote-User";
+              };
+            };
+          };
+
+          authelia = {
+          };
+        };
+      };
+    };
+  };
+}

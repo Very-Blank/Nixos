@@ -249,7 +249,7 @@
                   add_header Referrer-Policy "same-origin" always;
                 ''
                 + lib.optionalString config.features.nginx.ssl ''
-                  add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
+                  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
                 '';
 
               locations = {
