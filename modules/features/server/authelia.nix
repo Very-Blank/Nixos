@@ -34,12 +34,6 @@
                   Base domain used for Authelia session cookies, TOTP issuer, and access control rules.
                 '';
               };
-
-              authzLocation = lib.mkOption {
-                type = lib.types.nonEmptyStr;
-                default = "/internal/authelia/authz";
-                readOnly = true;
-              };
             };
           };
         };
@@ -437,11 +431,6 @@
                     locations =
                       {
                         "= ${cfg.authzLocation}" = cfg.authzLocation;
-                        "/" = {
-                          extraConfig =
-                            lib.mkAfter ''
-                            '';
-                        };
                       }
                       // ( # This needs a rework now.
                         lib.genAttrs subConfig.locations (location: {
@@ -554,22 +543,16 @@
       };
 
       autheliaPersistent = {
-        lib,
-        config,
-        ...
-      }: {
-        config = {
-          preservation = {
-            preserveAt."/persistent" = {
-              directories = [
-                {
-                  directory = "/var/lib/authelia-main";
-                  user = "authelia-main";
-                  group = "authelia-main";
-                  mode = "0700";
-                }
-              ];
-            };
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              {
+                directory = "/var/lib/authelia-main";
+                user = "authelia-main";
+                group = "authelia-main";
+                mode = "0700";
+              }
+            ];
           };
         };
       };
