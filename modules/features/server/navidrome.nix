@@ -5,6 +5,7 @@
         imports = [
           self.nixosModules.navidromeBase
           self.nixosModules.navidromeNginx
+          self.nixosModules.navidromeAutheliaNginx
         ];
       };
 
@@ -28,7 +29,7 @@
               # ];
 
               settings = {
-                MusicFolder = "/var/lib/navidrome";
+                MusicFolder = "/var/lib/navidrome/music";
                 # DB folder and also other data
                 DataFolder = "/var/lib/navidrome/data";
                 # error, warn, info, debug, trace
@@ -56,12 +57,9 @@
               useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
               forceSSL = lib.mkIf config.features.nginx.ssl true;
 
-              extraConfig =
-                ''
-                ''
-                + lib.optionalString config.features.nginx.ssl ''
-                  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-                '';
+              extraConfig = lib.optionalString config.features.nginx.ssl ''
+                add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+              '';
 
               locations = {
                 "/" = {
@@ -73,8 +71,12 @@
         };
       };
 
-      navidromeAuthelia = {
-        services = {
+      navidromeAutheliaNginx = {
+        lib,
+        config,
+        ...
+      }: {
+        services = lib.mkIf config.services.authelia.instances.main.enable {
           navidrome = {
             settings = {
               ExtAuth = {
@@ -84,7 +86,16 @@
             };
           };
 
-          authelia = {
+          nginx = {
+            virtualHosts.${config.features.navidrome.domain} = {
+              authelia = {
+                forwardAuth = {
+                  "/" = {
+                    attributes = ["user"];
+                  };
+                };
+              };
+            };
           };
         };
       };
