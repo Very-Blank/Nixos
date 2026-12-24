@@ -197,11 +197,7 @@
         };
       };
 
-      autheliaFail2ban = {
-        lib,
-        config,
-        ...
-      }: {
+      autheliaFail2ban = {lib, ...}: {
         config = {
           services = {
             fail2ban = {
@@ -428,7 +424,7 @@
                               '';
 
                               details = lib.mkOption {
-                                types = lib.types.enum [
+                                type = lib.types.enum [
                                   "user"
                                   "email"
                                 ];
