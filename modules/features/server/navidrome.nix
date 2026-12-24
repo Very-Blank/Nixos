@@ -99,6 +99,21 @@
           };
         };
       };
+
+      navidromePersistent = {
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              {
+                directory = "/var/lib/navidrome";
+                user = "navidrome";
+                group = "navidrome";
+                mode = "0700";
+              }
+            ];
+          };
+        };
+      };
     };
   };
 }

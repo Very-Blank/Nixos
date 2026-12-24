@@ -132,9 +132,6 @@
                     };
 
                     storage = {
-                      # FIXME: maybe?
-                      encryption_key = "a_very_important_secret";
-
                       local = {
                         path = "/var/lib/authelia-main/db.sqlite3";
                       };
@@ -407,26 +404,32 @@
                 in
                   lib.types.attrsOf (lib.types.submodule ({config, ...}: let
                     forwardAuth = config.authelia.forwardAuth;
-                    hasForwardAuth = enabled && forwardAuth != {};
                   in {
                     options = {
                       authelia = {
-                        forwardAuth = lib.mkOption {
-                          type = lib.types.attrsOf (lib.types.submodule {
-                            options = {
-                              attributes = lib.mkOption {
-                                type = lib.types.listOf (lib.types.enum [
-                                  "user"
-                                  "groups"
-                                  "name"
-                                  "email"
-                                ]);
+                        forwardAuth = {
+                          enable = lib.mkOption ''
+                            Enable forwardAuth for this virtual host service.
+                          '';
 
-                                default = [];
-                              };
+                          locations = {
+                            type = lib.mkOption {
+                              type = lib.types.attrsOf (lib.types.submodule {
+                                options = {
+                                  attributes = lib.mkOption {
+                                    type = lib.types.listOf (lib.types.enum [
+                                      "user"
+                                      "groups"
+                                      "name"
+                                      "email"
+                                    ]);
+
+                                    default = [];
+                                  };
+                                };
+                              });
                             };
-                          });
-
+                          };
                           default = {};
                         };
                       };
@@ -434,74 +437,85 @@
                       locations = lib.mkOption {
                         type = lib.types.attrsOf (lib.types.submodule ({name, ...}: {
                           config = {
-                            extraConfig = lib.mkIf (hasForwardAuth && forwardAuth ? ${name}) (lib.mkAfter (lib.strings.concatLines
-                              [
-                                # Send a subrequest to Authelia to verify if the user is authenticated and has permission to access the resource.
-                                ''
-                                  auth_request /internal/authelia/authz;
-                                ''
+                            extraConfig = lib.mkIf (enabled && forwardAuth.enable) (lib.mkAfter (
+                              if forwardAuth.locations ? ${name}
+                              then
+                                lib.strings.concatLines
+                                [
+                                  # Send a subrequest to Authelia to verify if the user is authenticated and has permission to access the resource.
+                                  ''
+                                    auth_request ${cfg.authzLocation};
+                                  ''
+                                  # Save the upstream metadata response headers from Authelia to variables.
+                                  (lib.optionalString
+                                    (lib.elem "user" forwardAuth.locations.${name}.attributes)
+                                    ''
+                                      auth_request_set $user $upstream_http_remote_user;
+                                    '')
+                                  (lib.optionalString
+                                    (lib.elem "groups" forwardAuth.locations.${name}.attributes)
+                                    ''
+                                      auth_request_set $groups $upstream_http_remote_groups;
+                                    '')
+                                  (lib.optionalString
+                                    (lib.elem "name" forwardAuth.locations.${name}.attributes)
+                                    ''
+                                      auth_request_set $name $upstream_http_remote_name;
+                                    '')
+                                  (lib.optionalString
+                                    (lib.elem "email" forwardAuth.locations.${name}.attributes)
+                                    ''
+                                      auth_request_set $email $upstream_http_remote_email;
+                                    '')
 
-                                # Save the upstream metadata response headers from Authelia to variables.
-                                (lib.optionalString
-                                  (lib.elem "user" forwardAuth.${name}.attributes)
+                                  # Inject the metadata response headers from the variables into the request made to the backend.
                                   ''
-                                    auth_request_set $user $upstream_http_remote_user;
-                                  '')
-                                (lib.optionalString
-                                  (lib.elem "groups" forwardAuth.${name}.attributes)
+                                    proxy_set_header Remote-User ${
+                                      if lib.elem "user" forwardAuth.locations.${name}.attributes
+                                      then "$user"
+                                      else "\"\""
+                                    };
+                                    proxy_set_header Remote-Groups ${
+                                      if lib.elem "groups" forwardAuth.locations.${name}.attributes
+                                      then "$groups"
+                                      else "\"\""
+                                    };
+                                    proxy_set_header Remote-Email ${
+                                      if lib.elem "email" forwardAuth.locations.${name}.attributes
+                                      then "$email"
+                                      else "\"\""
+                                    };
+                                    proxy_set_header Remote-Name ${
+                                      if lib.elem "name" forwardAuth.locations.${name}.attributes
+                                      then "$name"
+                                      else "\"\""
+                                    };
                                   ''
-                                    auth_request_set $groups $upstream_http_remote_groups;
-                                  '')
-                                (lib.optionalString
-                                  (lib.elem "name" forwardAuth.${name}.attributes)
+                                  # Modern Method: Set the $redirection_url to the Location header of the response to the Authz endpoint.
+                                  # Modern Method: When there is a 401 response code from the authz endpoint redirect to the $redirection_url.
                                   ''
-                                    auth_request_set $name $upstream_http_remote_name;
-                                  '')
-                                (lib.optionalString
-                                  (lib.elem "email" forwardAuth.${name}.attributes)
+                                    auth_request_set $redirection_url $upstream_http_location;
+                                    error_page 401 =302 $redirection_url;
                                   ''
-                                    auth_request_set $email $upstream_http_remote_email;
-                                  '')
-
-                                # Inject the metadata response headers from the variables into the request made to the backend.
-                                ''
-                                  proxy_set_header Remote-User ${
-                                    if lib.elem "user" forwardAuth.${name}.attributes
-                                    then "$user"
-                                    else "\"\""
-                                  };
-                                  proxy_set_header Remote-Groups ${
-                                    if lib.elem "groups" forwardAuth.${name}.attributes
-                                    then "$groups"
-                                    else "\"\""
-                                  };
-                                  proxy_set_header Remote-Email ${
-                                    if lib.elem "email" forwardAuth.${name}.attributes
-                                    then "$email"
-                                    else "\"\""
-                                  };
-                                  proxy_set_header Remote-Name ${
-                                    if lib.elem "name" forwardAuth.${name}.attributes
-                                    then "$name"
-                                    else "\"\""
-                                  };
-                                ''
-                                # Modern Method: Set the $redirection_url to the Location header of the response to the Authz endpoint.
-                                # Modern Method: When there is a 401 response code from the authz endpoint redirect to the $redirection_url.
-                                ''
-                                  auth_request_set $redirection_url $upstream_http_location;
-                                  error_page 401 =302 $redirection_url;
-                                ''
-                              ]));
+                                ]
+                              # WARNING: This stops users from injecting their own values!
+                              # Not having this is a security issue!
+                              else ''
+                                proxy_set_header Remote-User "";
+                                proxy_set_header Remote-Groups "";
+                                proxy_set_header Remote-Email "";
+                                proxy_set_header Remote-Name "";
+                              ''
+                            ));
                           };
                         }));
                       };
                     };
 
                     config = {
-                      locations = lib.mkIf hasForwardAuth {
-                        "${cfg.authzLocation}" = {
-                          proxyPass = "http://127.0.0.1:9091";
+                      locations = {
+                        "${cfg.authzLocation}" = lib.mkIf (enabled && forwardAuth.enable) {
+                          proxyPass = "http://127.0.0.1:9091/api/authz/auth-request";
                           recommendedProxySettings = false;
 
                           extraConfig = ''
@@ -549,7 +563,7 @@
                   locationName: _: {
                     assertion = vhost.locations ? ${locationName};
                     message = ''
-                      services.nginx.virtualHosts.\"${vhostName}\".authelia.forwardAuth.\"${locationName}\" requires services.nginx.virtualHosts.\"${vhostName}\".locations.\"${locationName}\" to be defined.
+                      services.nginx.virtualHosts.${vhostName}.authelia.forwardAuth.${locationName} requires services.nginx.virtualHosts.${vhostName}.locations.${locationName} to be defined.
                     '';
                   }
                 )
@@ -558,21 +572,27 @@
             config.services.nginx.virtualHosts
           );
 
-          # FIXME: Only add AuthRequest to endpoints if we need forwardAuth
-          services = {
-            authelia = {
-              instances = {
-                main = {
-                  settings = {
-                    server = {
-                      endpoints = {
-                        authz = {
-                          auth-request = {
-                            implementation = "AuthRequest";
+          services =
+            lib.mkIf lib.any (
+              lib.mapAttrsToList (
+                _: vhost: vhost.authelia.forwardAuth.enable
+              )
+              config.services.nginx.virtualHosts
+            ) {
+              authelia = {
+                instances = {
+                  main = {
+                    settings = {
+                      server = {
+                        endpoints = {
+                          authz = {
+                            auth-request = {
+                              implementation = "AuthRequest";
 
-                            authn_strategies = [
-                              {name = "CookieSession";}
-                            ];
+                              authn_strategies = [
+                                {name = "CookieSession";}
+                              ];
+                            };
                           };
                         };
                       };
@@ -580,65 +600,64 @@
                   };
                 };
               };
-            };
 
-            nginx = {
-              virtualHosts = lib.mkIf config.services.authelia.instances.main.enable {
-                ${cfg.domain} = {
-                  useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
-                  forceSSL = lib.mkIf config.features.nginx.ssl true;
+              nginx = {
+                virtualHosts = lib.mkIf config.services.authelia.instances.main.enable {
+                  ${cfg.domain} = {
+                    useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
+                    forceSSL = lib.mkIf config.features.nginx.ssl true;
 
-                  extraConfig = lib.mkIf config.features.nginx.ssl ''
-                    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-                  '';
+                    extraConfig = lib.mkIf config.features.nginx.ssl ''
+                      add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+                    '';
 
-                  locations = {
-                    "/" = {
-                      proxyPass = "http://127.0.0.1:9091";
-                      recommendedProxySettings = false;
+                    locations = {
+                      "/" = {
+                        proxyPass = "http://127.0.0.1:9091";
+                        recommendedProxySettings = false;
 
-                      extraConfig = ''
-                        ## Headers
-                        proxy_set_header Host $host;
-                        proxy_set_header X-Original-URL $scheme://$host$request_uri;
-                        proxy_set_header X-Forwarded-Proto $scheme;
-                        proxy_set_header X-Forwarded-Host $host;
-                        proxy_set_header X-Forwarded-URI $request_uri;
-                        proxy_set_header X-Forwarded-Ssl on;
-                        proxy_set_header X-Forwarded-For $remote_addr;
-                        proxy_set_header X-Real-IP $remote_addr;
+                        extraConfig = ''
+                          ## Headers
+                          proxy_set_header Host $host;
+                          proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                          proxy_set_header X-Forwarded-Proto $scheme;
+                          proxy_set_header X-Forwarded-Host $host;
+                          proxy_set_header X-Forwarded-URI $request_uri;
+                          proxy_set_header X-Forwarded-Ssl on;
+                          proxy_set_header X-Forwarded-For $remote_addr;
+                          proxy_set_header X-Real-IP $remote_addr;
 
-                        ## Basic Proxy Configuration
-                        client_body_buffer_size 128k;
-                        proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
-                        proxy_redirect  http://  $scheme://;
-                        proxy_http_version 1.1;
-                        proxy_cache_bypass $cookie_session;
-                        proxy_no_cache $cookie_session;
-                        proxy_buffers 64 256k;
+                          ## Basic Proxy Configuration
+                          client_body_buffer_size 128k;
+                          proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
+                          proxy_redirect  http://  $scheme://;
+                          proxy_http_version 1.1;
+                          proxy_cache_bypass $cookie_session;
+                          proxy_no_cache $cookie_session;
+                          proxy_buffers 64 256k;
 
-                        ## Trusted Proxies Configuration
-                        ## Please read the following documentation before configuring this:
-                        ##     https://www.authelia.com/integration/proxies/nginx/#trusted-proxies-and-integration-security
-                        # set_real_ip_from 10.0.0.0/8;
-                        # set_real_ip_from 172.16.0.0/12;
-                        # set_real_ip_from 192.168.0.0/16;
-                        # set_real_ip_from fc00::/7;
-                        real_ip_header X-Forwarded-For;
-                        real_ip_recursive on;
+                          ## Trusted Proxies Configuration
+                          ## Please read the following documentation before configuring this:
+                          ##     https://www.authelia.com/integration/proxies/nginx/#trusted-proxies-and-integration-security
+                          # set_real_ip_from 10.0.0.0/8;
+                          # set_real_ip_from 172.16.0.0/12;
+                          # set_real_ip_from 192.168.0.0/16;
+                          # set_real_ip_from fc00::/7;
+                          real_ip_header X-Forwarded-For;
+                          real_ip_recursive on;
 
-                        ## Advanced Proxy Configuration
-                        send_timeout 5m;
-                        proxy_read_timeout 360;
-                        proxy_send_timeout 360;
-                        proxy_connect_timeout 360;
-                      '';
+                          ## Advanced Proxy Configuration
+                          send_timeout 5m;
+                          proxy_read_timeout 360;
+                          proxy_send_timeout 360;
+                          proxy_connect_timeout 360;
+                        '';
+                      };
                     };
                   };
                 };
               };
             };
-          };
         };
       };
 
