@@ -86,8 +86,10 @@
 
               recommendedGzipSettings = true;
               recommendedOptimisation = true;
-              recommendedProxySettings = true;
               recommendedTlsSettings = true;
+
+              # NEVER FUCkING USE THIS BREAKS FUCKING EVERYTHING EVERY WHERE.
+              recommendedProxySettings = false;
 
               appendHttpConfig = ''
                 limit_req_zone $binary_remote_addr zone=ip:10m rate=5r/s;

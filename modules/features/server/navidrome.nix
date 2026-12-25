@@ -31,7 +31,7 @@
 
         config = {
           sops = {
-            secrets = lib.mkIf config.core.sops.enable {
+            secrects = lib.mkIf config.core.sops.enable {
               "services/navidrome/env" = {
                 sopsFile = root + /secrets/services/navidrome.yaml;
               };
@@ -56,7 +56,7 @@
                 EnableInsightsCollector = false; # FUCK you!
               };
 
-              environmentFile = config.sops.secrects."services/navidrome/env".path;
+              environmentFile = lib.mkIf config.core.sops.enable config.sops.secrects."services/navidrome/env".path;
             };
           };
         };
@@ -113,8 +113,6 @@
 
               locations = {
                 "/" = {
-                  recommendedProxySettings = false;
-
                   authelia = {
                     request = ["user"];
                     recommendedProxySettings = true;

@@ -584,6 +584,16 @@
         };
 
         config = {
+          assertions = [
+            {
+              assertion = config.services.nginx.recommendedProxySettings == false;
+              message = ''
+                This setting might seem harmless, but is the fucking devil.
+                While using authelia pretty much all locations have to disable this.
+              '';
+            }
+          ];
+
           services = {
             authelia = {
               instances = {
@@ -626,7 +636,6 @@
                   locations = {
                     "/" = {
                       proxyPass = "http://127.0.0.1:9091";
-                      recommendedProxySettings = false;
 
                       extraConfig = ''
                         ## Headers

@@ -68,6 +68,10 @@
           domain = "vault.${domain}";
         };
 
+        navidrome = {
+          domain = "music.${domain}";
+        };
+
         openssh = {
           users = {
             sillysnake = {
