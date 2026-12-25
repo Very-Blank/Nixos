@@ -21,6 +21,7 @@
         authelia
         vaultwarden
         nextcloud
+        navidrome
       ];
 
       core = {

@@ -1,4 +1,8 @@
-{self, ...}: {
+{
+  self,
+  root,
+  ...
+}: {
   flake = {
     nixosModules = {
       navidrome = {
@@ -10,7 +14,11 @@
         ];
       };
 
-      navidromeBase = {lib, ...}: {
+      navidromeBase = {
+        lib,
+        config,
+        ...
+      }: {
         options = {
           features = {
             navidrome = {
@@ -22,6 +30,14 @@
         };
 
         config = {
+          sops = {
+            secrets = lib.mkIf config.core.sops.enable {
+              "services/navidrome/env" = {
+                sopsFile = root + /secrets/services/navidrome.yaml;
+              };
+            };
+          };
+
           services = {
             navidrome = {
               enable = true;
@@ -39,6 +55,8 @@
 
                 EnableInsightsCollector = false; # FUCK you!
               };
+
+              environmentFile = config.sops.secrects."services/navidrome/env".path;
             };
           };
         };
@@ -95,6 +113,8 @@
 
               locations = {
                 "/" = {
+                  recommendedProxySettings = false;
+
                   authelia = {
                     request = ["user"];
                     recommendedProxySettings = true;
