@@ -90,11 +90,14 @@
           nginx = {
             virtualHosts.${config.features.navidrome.domain} = {
               authelia = {
-                forwardAuth = {
-                  enable = true;
+                enable = true;
+              };
 
-                  "/" = {
-                    attributes = ["user"];
+              locations = {
+                "/" = {
+                  authelia = {
+                    request = ["user"];
+                    recommendedProxySettings = true;
                   };
                 };
               };
