@@ -91,19 +91,6 @@
               };
             };
           };
-
-          virtualisation = {
-            vmVariant = {
-              features = {
-                borg = {
-                  repo = lib.mkForce (name: "/tmp/borg-vm/${name}");
-                  encryption = {
-                    passCommand = lib.mkDefault "echo vm-dummy-passphrase";
-                  };
-                };
-              };
-            };
-          };
         };
       };
 

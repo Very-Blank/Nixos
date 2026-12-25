@@ -30,7 +30,7 @@
           };
         };
 
-        security.acme = lib.mkIf (config.features.nginx.ssl or false) {
+        security.acme = {
           acceptTerms = true;
           defaults.email = cfg.acme.email;
 
@@ -65,16 +65,6 @@
                 mode = "0750";
               }
             ];
-          };
-        };
-
-        virtualisation = {
-          vmVariant = {
-            services = {
-              cloudflare-dyndns = {
-                enable = lib.mkForce false;
-              };
-            };
           };
         };
       };

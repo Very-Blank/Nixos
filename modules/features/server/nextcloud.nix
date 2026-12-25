@@ -272,16 +272,12 @@
         };
       };
 
-      nextcloudNginx = {
-        lib,
-        config,
-        ...
-      }: {
+      nextcloudNginx = {config, ...}: {
         services = {
           nginx = {
             virtualHosts.${config.features.nextcloud.domain} = {
-              useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
-              forceSSL = lib.mkIf config.features.nginx.ssl true;
+              useACMEHost = config.features.nginx.domain;
+              forceSSL = true;
             };
           };
         };

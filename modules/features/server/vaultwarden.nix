@@ -44,11 +44,7 @@
             environmentFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/vaultwarden/env".path;
 
             config = {
-              DOMAIN = "${
-                if (config.features.nginx.ssl or false)
-                then "https"
-                else "http"
-              }://${cfg.domain}";
+              DOMAIN = "https://${cfg.domain}";
               SIGNUPS_ALLOWED = false;
 
               ROCKET_ADDRESS = "127.0.0.1";
@@ -232,25 +228,18 @@
         };
       };
 
-      vaultwardenNginx = {
-        lib,
-        config,
-        ...
-      }: {
+      vaultwardenNginx = {config, ...}: {
         services = {
           nginx = {
             virtualHosts.${config.features.vaultwarden.domain} = {
-              useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
-              forceSSL = lib.mkIf config.features.nginx.ssl true;
+              useACMEHost = config.features.nginx.domain;
+              forceSSL = true;
 
-              extraConfig =
-                ''
-                  add_header X-Frame-Options "SAMEORIGIN" always;
-                  add_header Referrer-Policy "same-origin" always;
-                ''
-                + lib.optionalString config.features.nginx.ssl ''
-                  add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
-                '';
+              extraConfig = ''
+                add_header X-Frame-Options "SAMEORIGIN" always;
+                add_header Referrer-Policy "same-origin" always;
+                add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+              '';
 
               locations = {
                 "/" = {

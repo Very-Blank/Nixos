@@ -159,24 +159,10 @@
           };
 
           systemd = {
-            services = lib.mkIf config.services.authelia.instances.main.enable {
+            services = {
               authelia-main = {
                 serviceConfig = {
                   MemoryMax = "512M";
-                };
-              };
-            };
-          };
-
-          virtualisation = {
-            vmVariant = {
-              services = {
-                authelia = {
-                  instances = {
-                    main = {
-                      enable = lib.mkForce false;
-                    };
-                  };
                 };
               };
             };
@@ -230,7 +216,7 @@
         config,
         ...
       }: {
-        config = lib.mkIf config.services.authelia.instances.main.enable {
+        config = {
           assertions = [
             {
               assertion = let wrapper = config.services.borgbackup.jobs."authelia".wrapper; in wrapper != null && wrapper != "";
@@ -624,12 +610,12 @@
             };
 
             nginx = {
-              virtualHosts = lib.mkIf config.services.authelia.instances.main.enable {
+              virtualHosts = {
                 ${cfg.domain} = {
-                  useACMEHost = lib.mkIf config.features.nginx.ssl config.features.nginx.domain;
-                  forceSSL = lib.mkIf config.features.nginx.ssl true;
+                  useACMEHost = config.features.nginx.domain;
+                  forceSSL = true;
 
-                  extraConfig = lib.mkIf config.features.nginx.ssl ''
+                  extraConfig = ''
                     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
                   '';
 
