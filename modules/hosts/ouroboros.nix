@@ -122,6 +122,20 @@
           ];
         };
       };
+
+      virtualisation = {
+        vmVariant = {
+          assertions = [
+            {
+              assertion = false;
+              message = ''
+                Do not run build-vm on this host, it's not supported in server features.
+                It would complicate the config wihtout actually giving any benifits.
+              '';
+            }
+          ];
+        };
+      };
     };
 
     nixosModules.ouroborosHardware = {
