@@ -25,14 +25,19 @@
           features = {
             authelia = {
               domain = lib.mkOption {
-                type = lib.types.singleLineStr;
+                type = lib.types.nonEmptyStr;
               };
 
               baseDomain = lib.mkOption {
-                type = lib.types.singleLineStr;
+                type = lib.types.nonEmptyStr;
                 description = ''
                   Base domain used for Authelia session cookies, TOTP issuer, and access control rules.
                 '';
+              };
+
+              sessionName = lib.mkOption {
+                type = lib.types.nonEmptyStr;
+                default = "authelia_session";
               };
             };
           };
@@ -115,7 +120,7 @@
                     };
 
                     session = {
-                      name = "authelia_session";
+                      name = cfg.sessionName;
 
                       same_site = "lax";
                       inactivity = "5m";
@@ -399,52 +404,16 @@
                               type = lib.types.nullOr (lib.types.listOf (lib.types.enum ["user" "groups" "name" "email"]));
                               default = null;
                             };
-
-                            recommendedProxySettings = lib.mkEnableOption ''
-                              Enables the proxy setting that authelia recomends.
-                            '';
                           };
                         };
 
                         config = lib.mkIf config.authelia.enable {
                           extraConfig = lib.mkAfter (
                             lib.concatLines [
-                              (lib.optionalString config.locations.${name}.authelia.recommendedProxySettings ''
-                                ## Headers
-                                proxy_set_header Host $host;
-                                proxy_set_header X-Original-URL $scheme://$host$request_uri;
-                                proxy_set_header X-Forwarded-Proto $scheme;
-                                proxy_set_header X-Forwarded-Host $host;
-                                proxy_set_header X-Forwarded-URI $request_uri;
-                                proxy_set_header X-Forwarded-Ssl on;
-                                proxy_set_header X-Forwarded-For $remote_addr;
-                                proxy_set_header X-Real-IP $remote_addr;
-
-                                ## Basic Proxy Configuration
-                                client_body_buffer_size 128k;
-                                proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
-                                proxy_redirect  http://  $scheme://;
-                                proxy_http_version 1.1;
-                                proxy_cache_bypass $cookie_session;
-                                proxy_no_cache $cookie_session;
-                                proxy_buffers 4 32k;
-
-                                ## Trusted Proxies Configuration
-                                ## Please read the following documentation before configuring this:
-                                ##     https://www.authelia.com/integration/proxies/nginx/#trusted-proxies-and-integration-security
-                                # set_real_ip_from 10.0.0.0/8;
-                                # set_real_ip_from 172.16.0.0/12;
-                                # set_real_ip_from 192.168.0.0/16;
-                                # set_real_ip_from fc00::/7;
-                                real_ip_header X-Forwarded-For;
-                                real_ip_recursive on;
-
-                                ## Advanced Proxy Configuration
-                                send_timeout 5m;
-                                proxy_read_timeout 360;
-                                proxy_send_timeout 360;
-                                proxy_connect_timeout 360;
-                              '')
+                              ''
+                                proxy_cache_bypass ${"$"}${cfg.sessionName};
+                                proxy_no_cache ${"$"}${cfg.sessionName};
+                              ''
                               (
                                 if (config.locations.${name}.authelia.request != null)
                                 then let
@@ -549,8 +518,8 @@
                           proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; # Timeout if the real server is dead
                           proxy_redirect http:// $scheme://;
                           proxy_http_version 1.1;
-                          proxy_cache_bypass $cookie_session;
-                          proxy_no_cache $cookie_session;
+                          proxy_cache_bypass ${"$"}${cfg.sessionName};
+                          proxy_no_cache ${"$"}${cfg.sessionName};
                           proxy_buffers 4 32k;
                           client_body_buffer_size 128k;
 
@@ -570,16 +539,6 @@
         };
 
         config = {
-          assertions = [
-            {
-              assertion = config.services.nginx.recommendedProxySettings == false;
-              message = ''
-                This setting might seem harmless, but it is the fucking devil.
-                While using authelia pretty much all locations have to disable this.
-              '';
-            }
-          ];
-
           services = {
             authelia = {
               instances = {
@@ -637,19 +596,9 @@
                         proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
                         proxy_redirect  http://  $scheme://;
                         proxy_http_version 1.1;
-                        proxy_cache_bypass $cookie_session;
-                        proxy_no_cache $cookie_session;
-                        proxy_buffers 64 256k;
-
-                        ## Trusted Proxies Configuration
-                        ## Please read the following documentation before configuring this:
-                        ##     https://www.authelia.com/integration/proxies/nginx/#trusted-proxies-and-integration-security
-                        # set_real_ip_from 10.0.0.0/8;
-                        # set_real_ip_from 172.16.0.0/12;
-                        # set_real_ip_from 192.168.0.0/16;
-                        # set_real_ip_from fc00::/7;
-                        real_ip_header X-Forwarded-For;
-                        real_ip_recursive on;
+                        proxy_cache_bypass ${"$"}${cfg.sessionName};
+                        proxy_no_cache ${"$"}${cfg.sessionName};
+                        proxy_buffers 4 32k;
 
                         ## Advanced Proxy Configuration
                         send_timeout 5m;
