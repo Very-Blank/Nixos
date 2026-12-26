@@ -24,15 +24,15 @@
         options = {
           features = {
             authelia = {
-              domain = lib.mkOption {
-                type = lib.types.nonEmptyStr;
-              };
+              domain = {
+                base = lib.mkOption {
+                  type = lib.types.nonEmptyStr;
+                };
 
-              baseDomain = lib.mkOption {
-                type = lib.types.nonEmptyStr;
-                description = ''
-                  Base domain used for Authelia session cookies, TOTP issuer, and access control rules.
-                '';
+                child = lib.mkOption {
+                  type = lib.types.nonEmptyStr;
+                  default = "auth";
+                };
               };
 
               sessionName = lib.mkOption {
@@ -131,7 +131,7 @@
                         {
                           domain = cfg.baseDomain;
                           authelia_url = "https://${cfg.domain}";
-                          default_redirection_url = "https://${cfg.baseDomain}";
+                          default_redirection_url = "https://www.${cfg.baseDomain}";
                         }
                       ];
                     };
@@ -399,20 +399,21 @@
                               type = lib.types.nullOr (lib.types.listOf (lib.types.enum ["user" "groups" "name" "email"]));
                               default = null;
                             };
-
-                            strip = lib.mkOption {
-                              type = lib.types.nullOr (lib.types.listOf (lib.types.enum ["user" "groups" "name" "email"]));
-                              default = null;
-                            };
                           };
                         };
 
-                        config = lib.mkIf config.authelia.enable {
+                        config = lib.mkIf (config.authelia.enable && name != "= ${authzLocation}") {
                           extraConfig = lib.mkAfter (
                             lib.concatLines [
+                              # Always clear user provided remotes.
                               ''
                                 proxy_cache_bypass ${"$"}${cfg.sessionName};
                                 proxy_no_cache ${"$"}${cfg.sessionName};
+
+                                auth_request_set Remote-User "";
+                                auth_request_set Remote-Groups "";
+                                auth_request_set Remote-Name "";
+                                auth_request_set Remote-Email "";
                               ''
                               (
                                 if (config.locations.${name}.authelia.request != null)
@@ -431,13 +432,12 @@
                                       name = "Remote-Name";
                                       email = "Remote-Email";
                                     };
-                                  in ''
-                                    proxy_set_header ${remote.${attribute}} ${
-                                      if lib.elem attribute config.locations.${name}.authelia.request
-                                      then "${"$"}${attribute}"
-                                      else "\"\""
-                                    };
-                                  '';
+                                  in
+                                    lib.optionalString
+                                    (lib.elem attribute config.locations.${name}.authelia.request)
+                                    ''
+                                      proxy_set_header ${remote.${attribute}} ${"$"}${attribute};
+                                    '';
                                 in
                                   lib.strings.concatLines
                                   [
@@ -463,28 +463,6 @@
                                       auth_request_set $redirection_url $upstream_http_location;
                                       error_page 401 =302 $redirection_url;
                                     ''
-                                  ]
-                                # WARNING: This stops users from injecting their own values!
-                                # Not having this is a security issue!
-                                else if (config.locations.${name}.authelia.strip != null)
-                                then let
-                                  setRemoteHeader = attribute: let
-                                    remote = {
-                                      user = "Remote-User";
-                                      groups = "Remote-Groups";
-                                      name = "Remote-Name";
-                                      email = "Remote-Email";
-                                    };
-                                  in
-                                    lib.optionalString (lib.elem attribute config.locations.${name}.authelia.strip) ''
-                                      proxy_set_header ${remote.${attribute}} "";
-                                    '';
-                                in
-                                  lib.strings.concatLines [
-                                    (setRemoteHeader "user")
-                                    (setRemoteHeader "groups")
-                                    (setRemoteHeader "name")
-                                    (setRemoteHeader "email")
                                   ]
                                 else ""
                               )
