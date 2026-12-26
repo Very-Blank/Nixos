@@ -101,7 +101,7 @@
                   };
                 };
 
-                ${cfg.domain} = {
+                "www.${cfg.domain}" = {
                   useACMEHost = cfg.domain;
                   forceSSL = true;
 
@@ -126,7 +126,7 @@
 
                   extraConfig = httpSecurityHeaders;
 
-                  globalRedirect = cfg.domain;
+                  globalRedirect = "www.${cfg.domain}";
                 };
               };
             };

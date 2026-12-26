@@ -574,7 +574,7 @@
             {
               assertion = config.services.nginx.recommendedProxySettings == false;
               message = ''
-                This setting might seem harmless, but is the fucking devil.
+                This setting might seem harmless, but it is the fucking devil.
                 While using authelia pretty much all locations have to disable this.
               '';
             }
@@ -587,11 +587,9 @@
                   settings = {
                     server = {
                       endpoints =
-                        lib.mkIf lib.any (
-                          lib.mapAttrsToList (
-                            _: vhost: vhost.authelia.enable
-                          )
-                          config.services.nginx.virtualHosts
+                        lib.mkIf (
+                          lib.any (vhost: vhost.authelia.enable) (lib.attrValues
+                            config.services.nginx.virtualHosts)
                         ) {
                           authz = {
                             auth-request = {
