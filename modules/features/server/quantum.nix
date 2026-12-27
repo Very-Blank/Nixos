@@ -21,6 +21,31 @@
         config,
         ...
       }: {
+        imports = [self.quantumOverlay];
+
+        options = {
+        };
+
+        config = let
+          cfg = config.features.quantum;
+        in {};
+      };
+
+      quantumNginx = {
+      };
+
+      quantumBorg = {
+      };
+
+      quantumAuthelia = {
+      };
+
+      quantumOverlay = {
+        lib,
+        pkgs,
+        config,
+        ...
+      }: {
         options = {
           services = {
             quantum = {
@@ -158,15 +183,6 @@
               };
             };
           };
-      };
-
-      quantumNginx = {
-      };
-
-      quantumBorg = {
-      };
-
-      quantumAuthelia = {
       };
     };
   };
