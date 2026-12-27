@@ -10,6 +10,7 @@
           quantumBase
           quantumNginx
           quantumBorg
+          quantumPersistent
           quantumAuthelia
         ];
       };
@@ -130,11 +131,44 @@
         };
       };
 
-      quantumAuthelia = {
+      quantumAuthelia = {config, ...}: {
+        services = {
+          authelia = {
+            instances = {
+              main = {
+                settings = {
+                };
+              };
+            };
+          };
+
+          quantum = {
+            settings = {
+              auth = {
+                methods = {
+                  password = {
+                    enabled = false;
+                  };
+
+                  oidc = {
+                    enabled = true;
+                    clientId = "filebrowser-quantum-client";
+                    clientSecret = "xxx"; # Use environment variable
+                    issuerUrl = "${config.features.authelia.domain}";
+                    scopes = "openid email profile groups";
+                    userIdentifier = "preferred_username";
+                    adminGroup = "admin";
+                    logoutRedirectUrl = "";
+                  };
+                };
+              };
+            };
+          };
+        };
       };
 
       # For some reason the nixpkgs would rather have an unsafe version of file-browser than quantum.
-      # Please don't use file-browser and definately don't expose it to the internet.
+      # Please don't use file-browser and definitely don't expose it to the internet.
       # <https://hacdias.com/2026/07/28/filebrowser/>
       quantumOverlay = {
         lib,
