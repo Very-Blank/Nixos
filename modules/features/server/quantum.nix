@@ -16,7 +16,148 @@
       };
 
       quantumBase = {
-        options = {};
+        lib,
+        pkgs,
+        config,
+        ...
+      }: {
+        options = {
+          services = {
+            quantum = {
+              enable = lib.mkEnableOption "Quantum";
+
+              package = lib.mkPackageOption pkgs "filebrowser-quantum" {};
+
+              user = lib.mkOption {
+                type = lib.types.str;
+                default = "quantum";
+                description = "User account under which Quantum runs.";
+              };
+
+              group = lib.mkOption {
+                type = lib.types.str;
+                default = "quantum";
+                description = "Group under which Quantum runs.";
+              };
+
+              settings = lib.mkOption {
+                default = {};
+                description = ''
+                  Settings for FileBrowser.
+                  Refer to <https://filebrowserquantum.com/en/docs/configuration/> for all supported values.
+                '';
+                type = lib.types.submodule {
+                  freeformType = lib.format.type;
+
+                  options = {
+                    address = lib.mkOption {
+                      default = "localhost";
+                      description = ''
+                        The address to listen on.
+                      '';
+                      type = lib.types.str;
+                    };
+
+                    port = lib.mkOption {
+                      default = 8080;
+                      description = ''
+                        The port to listen on.
+                      '';
+                      type = lib.types.port;
+                    };
+
+                    root = lib.mkOption {
+                      default = "/var/lib/quantum/data";
+                      description = ''
+                        The directory where Quantum stores files.
+                      '';
+                      type = lib.types.path;
+                    };
+
+                    database = lib.mkOption {
+                      default = "/var/lib/quantum/db.sqlite3";
+                      description = ''
+                        The path to Quantum's sqlite database.
+                      '';
+                      type = lib.types.path;
+                    };
+
+                    cache-dir = lib.mkOption {
+                      default = "/var/cache/quantum";
+                      description = ''
+                        The directory where Quantum stores its cache.
+                      '';
+                      type = lib.types.path;
+                      readOnly = true;
+                    };
+                  };
+                };
+              };
+            };
+          };
+        };
+
+        config = let
+          cfg = config.service.quantum;
+        in
+          lib.mkIf cfg.enable {
+            systemd = {
+              services.filebrowser = {
+                after = ["network.target"];
+                description = "Quantum";
+                wantedBy = ["multi-user.target"];
+                serviceConfig = {
+                  ExecStart = [
+                    (lib.getExe cfg.package)
+                  ];
+
+                  environment = {
+                    FILEBROWSER_CONFIG = pkgs.formats.yaml.generate cfg.settings;
+                  };
+
+                  StateDirectory = "quantum";
+                  CacheDirectory = "quantum";
+                  WorkingDirectory = cfg.settings.root;
+
+                  User = cfg.user;
+                  Group = cfg.group;
+                  UMask = "0077";
+
+                  NoNewPrivileges = true;
+                  PrivateDevices = true;
+                  ProtectKernelTunables = true;
+                  ProtectKernelModules = true;
+                  ProtectControlGroups = true;
+                  MemoryDenyWriteExecute = true;
+                  LockPersonality = true;
+                  RestrictAddressFamilies = [
+                    "AF_UNIX"
+                    "AF_INET"
+                    "AF_INET6"
+                  ];
+                  DevicePolicy = "closed";
+                  RestrictNamespaces = true;
+                  RestrictRealtime = true;
+                  RestrictSUIDSGID = true;
+                };
+              };
+
+              tmpfiles.settings.quantum = {
+                "${cfg.settings.root}".d = {
+                  inherit (cfg) user group;
+                  mode = "0700";
+                };
+                "${cfg.settings.cache-dir}".d = {
+                  inherit (cfg) user group;
+                  mode = "0700";
+                };
+                "${dirOf cfg.settings.database}".d = {
+                  inherit (cfg) user group;
+                  mode = "0700";
+                };
+              };
+            };
+          };
       };
 
       quantumNginx = {
