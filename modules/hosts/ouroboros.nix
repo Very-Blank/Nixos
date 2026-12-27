@@ -20,7 +20,6 @@
         nginx
         authelia
         vaultwarden
-        nextcloud
         navidrome
       ];
 
@@ -56,12 +55,6 @@
         };
 
         authelia = {
-          domain = {
-            base = domain;
-          };
-        };
-
-        nextcloud = {
           domain = {
             base = domain;
           };
