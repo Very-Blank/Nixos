@@ -6,12 +6,12 @@
   flake = {
     nixosModules = {
       vaultwarden = {
-        imports = [
-          self.nixosModules.vaultwardenBase
-          self.nixosModules.vaultwardenFail2ban
-          self.nixosModules.vaultwardenNginx
-          self.nixosModules.vaultwardenBorgbackup
-          self.nixosModules.vaultwardenPersistent
+        imports = with self.nixosModules; [
+          vaultwardenBase
+          vaultwardenFail2ban
+          vaultwardenNginx
+          vaultwardenBorgbackup
+          vaultwardenPersistent
         ];
       };
 

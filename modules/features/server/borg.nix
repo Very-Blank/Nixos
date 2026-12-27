@@ -6,9 +6,9 @@
   flake = {
     nixosModules = {
       borg = {
-        imports = [
-          self.nixosModules.borgBase
-          self.nixosModules.borgPersistent
+        imports = with self.nixosModules; [
+          borgBase
+          borgPersistent
         ];
       };
 

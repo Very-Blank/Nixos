@@ -6,11 +6,11 @@
   flake = {
     nixosModules = {
       navidrome = {
-        imports = [
-          self.nixosModules.navidromeBase
-          self.nixosModules.navidromeNginx
-          self.nixosModules.navidromeAutheliaNginx
-          self.nixosModules.navidromePersistent
+        imports = with self.nixosModules; [
+          navidromeBase
+          navidromeNginx
+          navidromeAutheliaNginx
+          navidromePersistent
         ];
       };
 

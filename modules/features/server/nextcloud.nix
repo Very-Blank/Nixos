@@ -1,14 +1,14 @@
 {self, ...}: {
-  ## WARNING NOT MAINTAINED ANY MORE!
+  # WARNING NO LONGER MAINTAINED!
   flake = {
     nixosModules = {
       nextcloud = {
-        imports = [
-          self.nixosModules.nextcloudBase
-          self.nixosModules.nextcloudFail2ban
-          self.nixosModules.nextcloudNginx
-          self.nixosModules.nextcloudBorgbackup
-          self.nixosModules.nextcloudPersistent
+        imports = with self.nixosModules; [
+          nextcloudBase
+          nextcloudFail2ban
+          nextcloudNginx
+          nextcloudBorgbackup
+          nextcloudPersistent
         ];
       };
 

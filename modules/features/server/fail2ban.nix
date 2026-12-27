@@ -2,9 +2,9 @@
   flake = {
     nixosModules = {
       fail2ban = {
-        imports = [
-          self.nixosModules.fail2banBase
-          self.nixosModules.fail2banPersistent
+        imports = with self.nixosModules; [
+          fail2banBase
+          fail2banPersistent
         ];
       };
 

@@ -2,9 +2,9 @@
   flake = {
     nixosModules = {
       openssh = {
-        imports = [
-          self.nixosModules.opensshBase
-          self.nixosModules.opensshFail2ban
+        imports = with self.nixosModules; [
+          opensshBase
+          opensshFail2ban
         ];
       };
 

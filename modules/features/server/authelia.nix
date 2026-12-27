@@ -7,12 +7,12 @@
   flake = {
     nixosModules = {
       authelia = {
-        imports = [
-          self.nixosModules.autheliaBase
-          self.nixosModules.autheliaFail2ban
-          self.nixosModules.autheliaNginx
-          self.nixosModules.autheliaBorgbackup
-          self.nixosModules.autheliaPersistent
+        imports = with self.nixosModules; [
+          autheliaBase
+          autheliaFail2ban
+          autheliaNginx
+          autheliaBorgbackup
+          autheliaPersistent
         ];
       };
 
