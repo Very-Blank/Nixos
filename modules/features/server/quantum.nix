@@ -209,7 +209,7 @@
                     scopes = "openid email profile groups";
                     userIdentifier = "preferred_username";
                     adminGroup = "admin";
-                    logoutRedirectUrl = "";
+                    logoutRedirectUrl = "https://${config.features.authelia.domain}/logout";
                   };
                 };
               };
