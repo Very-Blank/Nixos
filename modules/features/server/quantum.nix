@@ -49,7 +49,9 @@
           };
         };
 
-        config = {
+        config = let
+          cfg = config.features.quantum;
+        in {
           sops = {
             secrets = lib.mkIf config.core.sops.enable {
               "services/quantum/env" = {
@@ -63,6 +65,12 @@
             quantum = {
               enable = true;
               environmentFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/quantum/env".path;
+              settings = {
+                http = {
+                  trustProxyHeaders = true;
+                  externalUrl = "https://${cfg.domain}";
+                };
+              };
             };
           };
         };
@@ -79,6 +87,10 @@
 
               extraConfig = ''
                 add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+                add_header X-Content-Type-Options "nosniff" always;
+                add_header X-Frame-Options "SAMEORIGIN" always;
+                add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+                add_header Content-Security-Policy "frame-ancestors 'self';" always;
               '';
 
               locations = {
@@ -419,6 +431,23 @@
                   RestrictNamespaces = true;
                   RestrictRealtime = true;
                   RestrictSUIDSGID = true;
+
+                  ProtectSystem = "strict";
+                  ReadWritePaths =
+                    map (s: "-${s.path}") cfg.settings.server.sources
+                    ++ lib.optional (dirOf cfg.settings.server.database.path != "/var/lib/quantum")
+                    (dirOf cfg.settings.server.database.path);
+                  ProtectHome = true; # drop if any source lives under /home
+                  PrivateTmp = true;
+                  ProtectProc = "invisible";
+                  ProcSubset = "pid";
+                  ProtectKernelLogs = true;
+                  ProtectClock = true;
+                  ProtectHostname = true;
+                  CapabilityBoundingSet = "";
+                  AmbientCapabilities = "";
+                  SystemCallArchitectures = "native";
+                  SystemCallFilter = ["@system-service" "~@privileged"];
                 };
               };
 

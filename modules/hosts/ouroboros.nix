@@ -20,7 +20,6 @@
         nginx
         authelia
         vaultwarden
-        navidrome
         quantum
       ];
 
