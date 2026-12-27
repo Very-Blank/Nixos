@@ -322,7 +322,7 @@
                   '';
                 };
 
-                "/admin" = {
+                "^~ /admin" = {
                   proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
                   extraConfig = ''
                     ## Headers
@@ -349,6 +349,10 @@
                     proxy_connect_timeout 360;
 
                     limit_req zone=ip burst=5 nodelay;
+
+                    ## Allow only lan connections.
+                    allow 192.168.0.0/24;
+                    deny all;
                   '';
                 };
               };
