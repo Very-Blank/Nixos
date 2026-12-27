@@ -21,7 +21,7 @@
         config,
         ...
       }: {
-        imports = [self.quantumOverlay];
+        imports = with self.nixosModules; [quantumOverlay];
 
         options = {
         };
@@ -45,7 +45,9 @@
         pkgs,
         config,
         ...
-      }: {
+      }: let
+        format = pkgs.formats.yaml {};
+      in {
         options = {
           services = {
             quantum = {
@@ -68,15 +70,15 @@
               settings = lib.mkOption {
                 default = {};
                 description = ''
-                  Settings for FileBrowser.
+                  Settings for Quantum.
                   Refer to <https://filebrowserquantum.com/en/docs/configuration/> for all supported values.
                 '';
                 type = lib.types.submodule {
-                  freeformType = lib.format.type;
+                  freeformType = format.type;
 
                   options = {
                     address = lib.mkOption {
-                      default = "localhost";
+                      default = "127.0.0.1";
                       description = ''
                         The address to listen on.
                       '';
@@ -127,18 +129,19 @@
         in
           lib.mkIf cfg.enable {
             systemd = {
-              services.filebrowser = {
+              services.quantum = {
                 after = ["network.target"];
                 description = "Quantum";
                 wantedBy = ["multi-user.target"];
+
+                environment = {
+                  FILEBROWSER_CONFIG = pkgs.formats.yaml.generate format cfg.settings;
+                };
+
                 serviceConfig = {
                   ExecStart = [
                     (lib.getExe cfg.package)
                   ];
-
-                  environment = {
-                    FILEBROWSER_CONFIG = pkgs.formats.yaml.generate cfg.settings;
-                  };
 
                   StateDirectory = "quantum";
                   CacheDirectory = "quantum";
@@ -172,15 +175,28 @@
                   inherit (cfg) user group;
                   mode = "0700";
                 };
+
                 "${cfg.settings.cache-dir}".d = {
                   inherit (cfg) user group;
                   mode = "0700";
                 };
+
                 "${dirOf cfg.settings.database}".d = {
                   inherit (cfg) user group;
                   mode = "0700";
                 };
               };
+            };
+
+            users.users = lib.mkIf (cfg.user == "quantum") {
+              quantum = {
+                inherit (cfg) group;
+                isSystemUser = true;
+              };
+            };
+
+            users.groups = lib.mkIf (cfg.group == "quantum") {
+              filebrowser = {};
             };
           };
       };
