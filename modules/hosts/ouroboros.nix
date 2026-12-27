@@ -34,10 +34,12 @@
       };
 
       features = let
-        domain = "taildevourer.com";
+        domain = {
+          base = "taildevourer.com";
+        };
       in {
         cloudflare-dyndns = {
-          inherit domain;
+          domain = domain.base;
           acme = {
             email = "aapeli.saarelainen.76@gmail.com";
           };
@@ -52,25 +54,23 @@
         };
 
         nginx = {
-          inherit domain;
+          domain = domain.base;
         };
 
         authelia = {
-          domain = {
-            base = domain;
-          };
+          inherit domain;
         };
 
         vaultwarden = {
-          domain = {
-            base = domain;
-          };
+          inherit domain;
         };
 
         navidrome = {
-          domain = {
-            base = domain;
-          };
+          inherit domain;
+        };
+
+        quantum = {
+          inherit domain;
         };
 
         openssh = {

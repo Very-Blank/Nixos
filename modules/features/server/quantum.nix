@@ -3,7 +3,6 @@
   root,
   ...
 }: {
-  # https://filebrowserquantum.com/en/docs/configuration/
   flake = {
     nixosModules = {
       quantum = {
@@ -17,29 +16,126 @@
 
       quantumBase = {
         lib,
-        pkgs,
         config,
         ...
       }: {
         imports = with self.nixosModules; [quantumOverlay];
 
         options = {
+          features = {
+            quantum = {
+              domain = lib.mkOption {
+                type = lib.types.submodule {
+                  options = {
+                    base = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                    };
+
+                    child = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                      default = "files";
+                    };
+                  };
+                };
+
+                apply = domain:
+                  domain
+                  // {
+                    __toString = self: "${self.child}.${self.base}";
+                  };
+              };
+            };
+          };
         };
 
-        config = let
-          cfg = config.features.quantum;
-        in {};
+        config = {
+          sops = {
+            secrets = lib.mkIf config.core.sops.enable {
+              "services/quantum/env".sopsFile = root + /secrets/services/quantum.yaml;
+            };
+          };
+
+          services = {
+            quantum = {
+              enable = true;
+              environmentFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/quantum/env".path;
+            };
+          };
+        };
       };
 
-      quantumNginx = {
+      quantumNginx = {config, ...}: let
+        cfg = config.features.quantum;
+      in {
+        services = {
+          nginx = {
+            virtualHosts."${cfg.domain}" = {
+              useACMEHost = config.features.nginx.domain;
+              forceSSL = true;
+
+              extraConfig = ''
+                add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+              '';
+
+              locations = {
+                "/" = {
+                  proxyPass = "http://${config.services.quantum.settings.http.listen}:${toString config.services.quantum.settings.http.port}";
+                  proxyWebsockets = true;
+                  extraConfig = ''
+                    ## Headers
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                    proxy_set_header X-Forwarded-Host $host;
+                    proxy_set_header X-Forwarded-URI $request_uri;
+                    proxy_set_header X-Forwarded-Ssl on;
+                    proxy_set_header X-Forwarded-For $remote_addr;
+                    proxy_set_header X-Real-IP $remote_addr;
+
+                    ## Basic Proxy Configuration
+                    client_body_buffer_size 128k;
+                    proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
+                    proxy_redirect  http://  $scheme://;
+                    proxy_http_version 1.1;
+                    proxy_buffers 64 256k;
+
+                    ## Advanced Proxy Configuration
+                    send_timeout 5m;
+                    proxy_read_timeout 360;
+                    proxy_send_timeout 360;
+                    proxy_connect_timeout 360;
+                  '';
+                };
+              };
+            };
+          };
+        };
       };
 
       quantumBorg = {
       };
 
+      quantumPersistent = {config, ...}: {
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              {
+                directory = "/var/lib/quantum";
+                user = config.services.quantum.user;
+                group = config.services.quantum.group;
+                mode = "0700";
+              }
+            ];
+          };
+        };
+      };
+
       quantumAuthelia = {
       };
 
+      # For some reason the nixpkgs would rather have an unsafe version of file-browser than quantum.
+      # Please don't use file-browser and definately don't expose it to the internet.
+      # <https://hacdias.com/2026/07/28/filebrowser/>
       quantumOverlay = {
         lib,
         pkgs,
@@ -243,24 +339,28 @@
 
               tmpfiles = {
                 settings = {
-                  quantum = {
-                    "/var/lib/quantum".d = {
-                      inherit (cfg) user group;
-                      mode = "0700";
-                    };
-
-                    "${cfg.settings.server.cacheDir}".d = {
-                      inherit (cfg) user group;
-                      mode = "0700";
-                    };
-
-                    "${dirOf cfg.settings.server.database.path}".d =
-                      lib.optionalAttrs (dirOf cfg.settings.server.database.path != "/var/lib/quantum")
-                      {
+                  quantum = lib.mkMerge [
+                    {
+                      "/var/lib/quantum".d = {
                         inherit (cfg) user group;
                         mode = "0700";
                       };
-                  };
+
+                      "${cfg.settings.server.cacheDir}".d = {
+                        inherit (cfg) user group;
+                        mode = "0700";
+                      };
+                    }
+
+                    (lib.optionalAttrs
+                      (dirOf cfg.settings.server.database.path != "/var/lib/quantum")
+                      {
+                        "${dirOf cfg.settings.server.database.path}".d = {
+                          inherit (cfg) user group;
+                          mode = "0700";
+                        };
+                      })
+                  ];
                 };
               };
             };
