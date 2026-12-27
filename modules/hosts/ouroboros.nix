@@ -56,20 +56,27 @@
         };
 
         authelia = {
-          baseDomain = domain;
-          domain = "auth.${domain}";
+          domain = {
+            base = domain;
+          };
         };
 
         nextcloud = {
-          domain = "cloud.${domain}";
+          domain = {
+            base = domain;
+          };
         };
 
         vaultwarden = {
-          domain = "vault.${domain}";
+          domain = {
+            base = domain;
+          };
         };
 
         navidrome = {
-          domain = "music.${domain}";
+          domain = {
+            base = domain;
+          };
         };
 
         openssh = {

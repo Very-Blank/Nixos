@@ -22,7 +22,7 @@
           features = {
             nginx = {
               domain = lib.mkOption {
-                type = lib.types.singleLineStr;
+                type = lib.types.nonEmptyStr;
               };
             };
           };

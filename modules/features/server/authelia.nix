@@ -24,15 +24,25 @@
         options = {
           features = {
             authelia = {
-              domain = {
-                base = lib.mkOption {
-                  type = lib.types.nonEmptyStr;
+              domain = lib.mkOption {
+                type = lib.types.submodule {
+                  options = {
+                    base = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                    };
+
+                    child = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                      default = "auth";
+                    };
+                  };
                 };
 
-                child = lib.mkOption {
-                  type = lib.types.nonEmptyStr;
-                  default = "auth";
-                };
+                apply = domain:
+                  domain
+                  // {
+                    __toString = self: "${self.child}.${self.base}";
+                  };
               };
 
               sessionName = lib.mkOption {
@@ -95,7 +105,7 @@
                     };
 
                     totp = {
-                      issuer = cfg.baseDomain;
+                      issuer = cfg.domain.base;
                     };
 
                     authentication_backend = {
@@ -129,9 +139,9 @@
 
                       cookies = [
                         {
-                          domain = cfg.baseDomain;
+                          domain = cfg.domain.base;
                           authelia_url = "https://${cfg.domain}";
-                          default_redirection_url = "https://www.${cfg.baseDomain}";
+                          default_redirection_url = "https://www.${cfg.domain.base}";
                         }
                       ];
                     };
@@ -152,7 +162,7 @@
                       default_policy = "deny";
                       rules = [
                         {
-                          domain = "*.${cfg.baseDomain}";
+                          domain = "*.${cfg.domain.base}";
                           policy = "two_factor";
                         }
                       ];
@@ -407,13 +417,13 @@
                             lib.concatLines [
                               # Always clear user provided remotes.
                               ''
-                                proxy_cache_bypass ${"$"}${cfg.sessionName};
-                                proxy_no_cache ${"$"}${cfg.sessionName};
+                                proxy_cache_bypass $cookie_${cfg.sessionName};
+                                proxy_no_cache $cookie_${cfg.sessionName};
 
-                                auth_request_set Remote-User "";
-                                auth_request_set Remote-Groups "";
-                                auth_request_set Remote-Name "";
-                                auth_request_set Remote-Email "";
+                                proxy_set_header Remote-User "";
+                                proxy_set_header Remote-Groups "";
+                                proxy_set_header Remote-Name "";
+                                proxy_set_header Remote-Email "";
                               ''
                               (
                                 if (config.locations.${name}.authelia.request != null)
@@ -496,8 +506,8 @@
                           proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; # Timeout if the real server is dead
                           proxy_redirect http:// $scheme://;
                           proxy_http_version 1.1;
-                          proxy_cache_bypass ${"$"}${cfg.sessionName};
-                          proxy_no_cache ${"$"}${cfg.sessionName};
+                          proxy_cache_bypass $cookie_${cfg.sessionName};
+                          proxy_no_cache $cookie_${cfg.sessionName};
                           proxy_buffers 4 32k;
                           client_body_buffer_size 128k;
 
@@ -546,7 +556,7 @@
 
             nginx = {
               virtualHosts = {
-                ${cfg.domain} = {
+                "${cfg.domain}" = {
                   useACMEHost = config.features.nginx.domain;
                   forceSSL = true;
 
@@ -574,8 +584,8 @@
                         proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
                         proxy_redirect  http://  $scheme://;
                         proxy_http_version 1.1;
-                        proxy_cache_bypass ${"$"}${cfg.sessionName};
-                        proxy_no_cache ${"$"}${cfg.sessionName};
+                        proxy_cache_bypass $cookie_${cfg.sessionName};
+                        proxy_no_cache $cookie_${cfg.sessionName};
                         proxy_buffers 4 32k;
 
                         ## Advanced Proxy Configuration

@@ -23,7 +23,24 @@
           features = {
             navidrome = {
               domain = lib.mkOption {
-                type = lib.types.singleLineStr;
+                type = lib.types.submodule {
+                  options = {
+                    base = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                    };
+
+                    child = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                      default = "music";
+                    };
+                  };
+                };
+
+                apply = domain:
+                  domain
+                  // {
+                    __toString = self: "${self.child}.${self.base}";
+                  };
               };
             };
           };
@@ -65,10 +82,12 @@
       navidromeBorgbackup = {
       };
 
-      navidromeNginx = {config, ...}: {
+      navidromeNginx = {config, ...}: let
+        cfg = config.features.navidrome;
+      in {
         services = {
           nginx = {
-            virtualHosts.${config.features.navidrome.domain} = {
+            virtualHosts."${cfg.domain}" = {
               useACMEHost = config.features.nginx.domain;
               forceSSL = true;
 
@@ -109,7 +128,9 @@
         };
       };
 
-      navidromeAutheliaNginx = {config, ...}: {
+      navidromeAutheliaNginx = {config, ...}: let
+        cfg = config.features.navidrome;
+      in {
         services = {
           navidrome = {
             settings = {
@@ -121,7 +142,7 @@
           };
 
           nginx = {
-            virtualHosts.${config.features.navidrome.domain} = {
+            virtualHosts."${cfg.domain}" = {
               authelia = {
                 enable = true;
               };

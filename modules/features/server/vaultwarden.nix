@@ -24,7 +24,24 @@
           features = {
             vaultwarden = {
               domain = lib.mkOption {
-                type = lib.types.singleLineStr;
+                type = lib.types.submodule {
+                  options = {
+                    base = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                    };
+
+                    child = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                      default = "vault";
+                    };
+                  };
+                };
+
+                apply = domain:
+                  domain
+                  // {
+                    __toString = self: "${self.child}.${self.base}";
+                  };
               };
             };
           };
@@ -228,10 +245,12 @@
         };
       };
 
-      vaultwardenNginx = {config, ...}: {
+      vaultwardenNginx = {config, ...}: let
+        cfg = config.features.vaultwarden;
+      in {
         services = {
           nginx = {
-            virtualHosts.${config.features.vaultwarden.domain} = {
+            virtualHosts."${cfg.domain}" = {
               useACMEHost = config.features.nginx.domain;
               forceSSL = true;
 

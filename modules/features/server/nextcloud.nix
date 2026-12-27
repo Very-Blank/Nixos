@@ -21,7 +21,24 @@
           features = {
             nextcloud = {
               domain = lib.mkOption {
-                type = lib.types.singleLineStr;
+                type = lib.types.submodule {
+                  options = {
+                    base = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                    };
+
+                    child = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                      default = "cloud";
+                    };
+                  };
+                };
+
+                apply = domain:
+                  domain
+                  // {
+                    __toString = self: "${self.child}.${self.base}";
+                  };
               };
             };
           };
@@ -34,7 +51,7 @@
             nextcloud = {
               enable = true;
               package = pkgs.nextcloud35;
-              hostName = cfg.domain;
+              hostName = "${cfg.domain}";
 
               extraApps = {
                 inherit (config.services.nextcloud.package.packages.apps) calendar tasks bookmarks deck;
@@ -272,10 +289,12 @@
         };
       };
 
-      nextcloudNginx = {config, ...}: {
+      nextcloudNginx = {config, ...}: let
+        cfg = config.features.nextcloud;
+      in {
         services = {
           nginx = {
-            virtualHosts.${config.features.nextcloud.domain} = {
+            virtualHosts."${cfg.domain}" = {
               useACMEHost = config.features.nginx.domain;
               forceSSL = true;
             };
