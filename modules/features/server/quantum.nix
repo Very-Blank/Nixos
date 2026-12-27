@@ -77,37 +77,90 @@
                   freeformType = format.type;
 
                   options = {
-                    address = lib.mkOption {
-                      default = "127.0.0.1";
-                      description = ''
-                        The address to listen on.
-                      '';
-                      type = lib.types.str;
+                    http = {
+                      listen = lib.mkOption {
+                        default = "127.0.0.1";
+                        description = ''
+                          The address to listen on.
+                        '';
+                        type = lib.types.str;
+                      };
+
+                      port = lib.mkOption {
+                        default = 8080;
+                        description = ''
+                          The port to listen on.
+                        '';
+                        type = lib.types.port;
+                      };
                     };
 
-                    port = lib.mkOption {
-                      default = 8080;
-                      description = ''
-                        The port to listen on.
-                      '';
-                      type = lib.types.port;
-                    };
+                    server = {
+                      database = {
+                        path = lib.mkOption {
+                          default = "/var/lib/quantum/db.sqlite3";
+                          description = ''
+                            The path to Quantum's sqlite database.
+                          '';
+                          type = lib.types.pathWith {
+                            inStore = false;
+                            absolute = true;
+                          };
+                        };
+                      };
 
-                    database = lib.mkOption {
-                      default = "/var/lib/quantum/db.sqlite3";
-                      description = ''
-                        The path to Quantum's sqlite database.
-                      '';
-                      type = lib.types.path;
-                    };
+                      cacheDir = lib.mkOption {
+                        default = "/var/cache/quantum";
+                        description = ''
+                          The directory where Quantum stores its cache.
+                        '';
+                        type = lib.types.pathWith {
+                          inStore = false;
+                          absolute = true;
+                        };
+                        readOnly = true;
+                      };
 
-                    cache-dir = lib.mkOption {
-                      default = "/var/cache/quantum";
-                      description = ''
-                        The directory where Quantum stores its cache.
-                      '';
-                      type = lib.types.path;
-                      readOnly = true;
+                      sources = lib.mkOption {
+                        default = [
+                          {
+                            path = "/data";
+                            config = {
+                              defaultEnabled = true;
+                            };
+                          }
+                        ];
+                        description = ''
+                          Storage sources exposed by Quantum.
+                        '';
+                        type = lib.types.listOf (
+                          lib.types.submodule {
+                            freeformType = format.type;
+
+                            options = {
+                              path = lib.mkOption {
+                                description = ''
+                                  The filesystem path to the source directory.
+                                '';
+                                type = lib.types.pathWith {
+                                  inStore = false;
+                                  absolute = true;
+                                };
+                              };
+
+                              config = {
+                                defaultEnabled = lib.mkOption {
+                                  default = false;
+                                  description = ''
+                                    Whether this source is enabled by default for users.
+                                  '';
+                                  type = lib.types.bool;
+                                };
+                              };
+                            };
+                          }
+                        );
+                      };
                     };
                   };
                 };
@@ -131,12 +184,17 @@
                 };
 
                 serviceConfig = {
-                  ExecStart = [
-                    (lib.getExe cfg.package)
-                  ];
+                  ExecStart = lib.getExe cfg.package;
+
+                  Restart = "on-failure";
+                  RestartSec = "5s";
 
                   StateDirectory = "quantum";
+                  StateDirectoryMode = "0700";
+
                   CacheDirectory = "quantum";
+                  CacheDirectoryMode = "0700";
+
                   WorkingDirectory = "/var/lib/quantum";
 
                   User = cfg.user;
@@ -162,20 +220,24 @@
                 };
               };
 
-              tmpfiles.settings.quantum = {
-                "${cfg.settings.root}".d = {
-                  inherit (cfg) user group;
-                  mode = "0700";
-                };
+              tmpfiles = {
+                settings = {
+                  quantum = {
+                    "/var/lib/quantum".d = {
+                      inherit (cfg) user group;
+                      mode = "0700";
+                    };
 
-                "${cfg.settings.cache-dir}".d = {
-                  inherit (cfg) user group;
-                  mode = "0700";
-                };
+                    "${cfg.settings.server.database.cacheDir}".d = {
+                      inherit (cfg) user group;
+                      mode = "0700";
+                    };
 
-                "${dirOf cfg.settings.database}".d = {
-                  inherit (cfg) user group;
-                  mode = "0700";
+                    "${dirOf cfg.settings.server.database.path}".d = {
+                      inherit (cfg) user group;
+                      mode = "0700";
+                    };
+                  };
                 };
               };
             };
