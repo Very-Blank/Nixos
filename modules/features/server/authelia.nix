@@ -58,17 +58,22 @@
         in {
           sops = {
             secrets = lib.mkIf config.core.sops.enable {
-              "services/authelia/session_secret" = {
-                sopsFile = root + /secrets/services/authelia.yaml;
-                restartUnits = ["authelia-main.service"];
-              };
-
               "services/authelia/jwt_secret" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
                 restartUnits = ["authelia-main.service"];
               };
 
               "services/authelia/storage_encryption_key" = {
+                sopsFile = root + /secrets/services/authelia.yaml;
+                restartUnits = ["authelia-main.service"];
+              };
+
+              "services/authelia/oidc_hmac_secret" = {
+                sopsFile = root + /secrets/services/authelia.yaml;
+                restartUnits = ["authelia-main.service"];
+              };
+
+              "services/authelia/oidc_issuer_private_key" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
                 restartUnits = ["authelia-main.service"];
               };
@@ -92,9 +97,10 @@
                   enable = true;
 
                   secrets = lib.mkIf config.core.sops.enable {
-                    sessionSecretFile = config.sops.secrets."services/authelia/session_secret".path;
                     jwtSecretFile = config.sops.secrets."services/authelia/jwt_secret".path;
                     storageEncryptionKeyFile = config.sops.secrets."services/authelia/storage_encryption_key".path;
+                    oidcHmacSecretFile = config.sops.secrets."services/authelia/oidc_hmac_secret".path;
+                    oidcIssuerPrivateKeyFile = config.sops.secrets."services/authelia/oidc_issuer_private_key".path;
                   };
 
                   settings = {

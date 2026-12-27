@@ -52,7 +52,10 @@
         config = {
           sops = {
             secrets = lib.mkIf config.core.sops.enable {
-              "services/quantum/env".sopsFile = root + /secrets/services/quantum.yaml;
+              "services/quantum/env" = {
+                sopsFile = root + /secrets/services/quantum.yaml;
+                restartUnits = ["quantum.service"];
+              };
             };
           };
 
@@ -131,12 +134,60 @@
         };
       };
 
-      quantumAuthelia = {config, ...}: {
+      quantumAuthelia = {
+        lib,
+        config,
+        ...
+      }: let
+        clientId = "filebrowser-quantum-client";
+      in {
+        sops = {
+          secrets = lib.mkIf config.core.sops.enable {
+            "services/authelia/oidc_quantum_secret" = {
+              sopsFile = root + /secrets/services/authelia.yaml;
+              owner = config.services.authelia.instances.main.user;
+              group = config.services.authelia.instances.main.group;
+              mode = "0400";
+              restartUnits = ["authelia-main.service"];
+            };
+          };
+        };
+
         services = {
           authelia = {
             instances = {
               main = {
+                environmentVariables = {
+                  X_AUTHELIA_CONFIG_FILTERS = "template";
+                };
+
                 settings = {
+                  identity_providers = {
+                    oidc = {
+                      clients = [
+                        {
+                          client_id = clientId;
+                          client_secret = "{{ secret \"${config.sops.secrets."services/authelia/oidc_quantum_secret".path}\" }}";
+
+                          client_name = "FileBrowser Quantum";
+                          public = false;
+                          authorization_policy = "two_factor";
+                          require_pkce = false;
+                          pkce_challenge_method = "";
+                          redirect_uris = [
+                            "https://${config.features.quantum.domain}/api/auth/oidc/callback"
+                          ];
+                          scopes = ["openid" "profile" "groups" "email"];
+
+                          response_types = ["code"];
+                          grant_types = ["authorization_code"];
+                          access_token_signed_response_alg = "none";
+                          userinfo_signed_response_alg = "none";
+                          token_endpoint_auth_method = "client_secret_basic";
+                        }
+                      ];
+                    };
+                  };
                 };
               };
             };
@@ -152,9 +203,9 @@
 
                   oidc = {
                     enabled = true;
-                    clientId = "filebrowser-quantum-client";
-                    clientSecret = "xxx"; # Use environment variable
-                    issuerUrl = "${config.features.authelia.domain}";
+                    inherit clientId;
+                    clientSecret = "\${FILEBROWSER_OIDC_CLIENT_SECRET}"; # From secrets/services/quantum.yaml
+                    issuerUrl = "https://${config.features.authelia.domain}";
                     scopes = "openid email profile groups";
                     userIdentifier = "preferred_username";
                     adminGroup = "admin";
