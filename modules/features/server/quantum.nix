@@ -68,15 +68,19 @@
               };
 
               environmentFile = lib.mkOption {
-                type = with lib.types; coercedTo path lib.singleton (listOf path);
+                type = with lib.types;
+                  coercedTo (pathWith {
+                    inStore = false;
+                    absolute = true;
+                  })
+                  lib.singleton (listOf (pathWith {
+                    inStore = false;
+                    absolute = true;
+                  }));
                 default = [];
                 example = "/var/lib/quantum.env";
                 description = ''
                   Additional environment file or files as defined in {manpage}`systemd.exec(5)`.
-
-                  Secrets like {env}`ADMIN_TOKEN` and {env}`SMTP_PASSWORD`
-                  should be passed to the service without adding them to the world-readable Nix store.
-
                   Note that this file needs to be available on the host on which `quantum` is running.
                   ```
                 '';
@@ -212,7 +216,7 @@
 
                   WorkingDirectory = "/var/lib/quantum";
 
-                  EnvironmentFile = [cfg.environmentFile];
+                  EnvironmentFile = cfg.environmentFile;
 
                   User = cfg.user;
                   Group = cfg.group;
@@ -245,15 +249,17 @@
                       mode = "0700";
                     };
 
-                    "${cfg.settings.server.database.cacheDir}".d = {
+                    "${cfg.settings.server.cacheDir}".d = {
                       inherit (cfg) user group;
                       mode = "0700";
                     };
 
-                    "${dirOf cfg.settings.server.database.path}".d = {
-                      inherit (cfg) user group;
-                      mode = "0700";
-                    };
+                    "${dirOf cfg.settings.server.database.path}".d =
+                      lib.optionalAttrs (dirOf cfg.settings.server.database.path != "/var/lib/quantum")
+                      {
+                        inherit (cfg) user group;
+                        mode = "0700";
+                      };
                   };
                 };
               };
