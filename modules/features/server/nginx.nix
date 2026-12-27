@@ -120,6 +120,15 @@
                   };
                 };
 
+                "${cfg.domain}" = {
+                  useACMEHost = cfg.domain;
+                  forceSSL = true;
+
+                  extraConfig = httpSecurityHeaders;
+
+                  globalRedirect = "www.${cfg.domain}";
+                };
+
                 "*.${cfg.domain}" = {
                   useACMEHost = cfg.domain;
                   forceSSL = true;

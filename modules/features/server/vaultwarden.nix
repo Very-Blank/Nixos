@@ -221,6 +221,8 @@
 
                 privateTmp = true;
 
+                readWritePaths = ["/var/lib/vaultwarden"];
+
                 preHook = ''
                   umask 0077
                   mkdir -m 0700 /tmp/vaultwarden
@@ -264,11 +266,58 @@
                 "/" = {
                   proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
                   proxyWebsockets = true;
+                  extraConfig = ''
+                    ## Headers
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                    proxy_set_header X-Forwarded-Host $host;
+                    proxy_set_header X-Forwarded-URI $request_uri;
+                    proxy_set_header X-Forwarded-Ssl on;
+                    proxy_set_header X-Forwarded-For $remote_addr;
+                    proxy_set_header X-Real-IP $remote_addr;
+
+                    ## Basic Proxy Configuration
+                    client_body_buffer_size 128k;
+                    proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
+                    proxy_redirect  http://  $scheme://;
+                    proxy_http_version 1.1;
+                    proxy_buffers 64 256k;
+
+                    ## Advanced Proxy Configuration
+                    send_timeout 5m;
+                    proxy_read_timeout 360;
+                    proxy_send_timeout 360;
+                    proxy_connect_timeout 360;
+                  '';
                 };
 
                 "= /identity/connect/token" = {
                   proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
                   extraConfig = ''
+                    ## Headers
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                    proxy_set_header X-Forwarded-Host $host;
+                    proxy_set_header X-Forwarded-URI $request_uri;
+                    proxy_set_header X-Forwarded-Ssl on;
+                    proxy_set_header X-Forwarded-For $remote_addr;
+                    proxy_set_header X-Real-IP $remote_addr;
+
+                    ## Basic Proxy Configuration
+                    client_body_buffer_size 128k;
+                    proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
+                    proxy_redirect  http://  $scheme://;
+                    proxy_http_version 1.1;
+                    proxy_buffers 64 256k;
+
+                    ## Advanced Proxy Configuration
+                    send_timeout 5m;
+                    proxy_read_timeout 360;
+                    proxy_send_timeout 360;
+                    proxy_connect_timeout 360;
+
                     limit_req zone=ip burst=5 nodelay;
                   '';
                 };
@@ -276,6 +325,29 @@
                 "/admin" = {
                   proxyPass = "http://127.0.0.1:${toString config.services.vaultwarden.config.ROCKET_PORT}";
                   extraConfig = ''
+                    ## Headers
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                    proxy_set_header X-Forwarded-Host $host;
+                    proxy_set_header X-Forwarded-URI $request_uri;
+                    proxy_set_header X-Forwarded-Ssl on;
+                    proxy_set_header X-Forwarded-For $remote_addr;
+                    proxy_set_header X-Real-IP $remote_addr;
+
+                    ## Basic Proxy Configuration
+                    client_body_buffer_size 128k;
+                    proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
+                    proxy_redirect  http://  $scheme://;
+                    proxy_http_version 1.1;
+                    proxy_buffers 64 256k;
+
+                    ## Advanced Proxy Configuration
+                    send_timeout 5m;
+                    proxy_read_timeout 360;
+                    proxy_send_timeout 360;
+                    proxy_connect_timeout 360;
+
                     limit_req zone=ip burst=5 nodelay;
                   '';
                 };

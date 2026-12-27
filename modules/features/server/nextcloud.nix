@@ -57,7 +57,7 @@
                 inherit (config.services.nextcloud.package.packages.apps) calendar tasks bookmarks deck;
               };
 
-              https = config.features.nginx.ssl or false;
+              https = true;
               extraAppsEnable = true;
               configureRedis = true;
               maxUploadSize = "1G";

@@ -51,6 +51,7 @@
             secrets = lib.mkIf config.core.sops.enable {
               "services/navidrome/env" = {
                 sopsFile = root + /secrets/services/navidrome.yaml;
+                restartUnits = ["navidrome.service"];
               };
             };
           };
@@ -114,7 +115,7 @@
                     proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
                     proxy_redirect  http://  $scheme://;
                     proxy_http_version 1.1;
-                    proxy_buffers 4 64k;
+                    proxy_buffering off;
 
                     send_timeout 5m;
                     proxy_read_timeout 360;
@@ -137,6 +138,7 @@
               ExtAuth = {
                 TrustedSources = "127.0.0.1/32";
                 UserHeader = "Remote-User";
+                LogoutURL = "https://${config.features.authelia.domain}/logout";
               };
             };
           };

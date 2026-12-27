@@ -58,6 +58,11 @@
         in {
           sops = {
             secrets = lib.mkIf config.core.sops.enable {
+              "services/authelia/session_secret" = {
+                sopsFile = root + /secrets/services/authelia.yaml;
+                restartUnits = ["authelia-main.service"];
+              };
+
               "services/authelia/jwt_secret" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
                 restartUnits = ["authelia-main.service"];
@@ -87,6 +92,7 @@
                   enable = true;
 
                   secrets = lib.mkIf config.core.sops.enable {
+                    sessionSecretFile = config.sops.secrets."services/authelia/session_secret".path;
                     jwtSecretFile = config.sops.secrets."services/authelia/jwt_secret".path;
                     storageEncryptionKeyFile = config.sops.secrets."services/authelia/storage_encryption_key".path;
                   };
@@ -133,7 +139,7 @@
                       name = cfg.sessionName;
 
                       same_site = "lax";
-                      inactivity = "5m";
+                      inactivity = "15m";
                       expiration = "1h";
                       remember_me = "1M";
 
