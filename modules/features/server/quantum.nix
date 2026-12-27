@@ -67,6 +67,21 @@
                 description = "Group under which Quantum runs.";
               };
 
+              environmentFile = lib.mkOption {
+                type = with lib.types; coercedTo path lib.singleton (listOf path);
+                default = [];
+                example = "/var/lib/quantum.env";
+                description = ''
+                  Additional environment file or files as defined in {manpage}`systemd.exec(5)`.
+
+                  Secrets like {env}`ADMIN_TOKEN` and {env}`SMTP_PASSWORD`
+                  should be passed to the service without adding them to the world-readable Nix store.
+
+                  Note that this file needs to be available on the host on which `quantum` is running.
+                  ```
+                '';
+              };
+
               settings = lib.mkOption {
                 default = {};
                 description = ''
@@ -196,6 +211,8 @@
                   CacheDirectoryMode = "0700";
 
                   WorkingDirectory = "/var/lib/quantum";
+
+                  EnvironmentFile = [cfg.environmentFile];
 
                   User = cfg.user;
                   Group = cfg.group;

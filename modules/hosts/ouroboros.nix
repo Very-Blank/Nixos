@@ -21,6 +21,7 @@
         authelia
         vaultwarden
         navidrome
+        quantum
       ];
 
       core = {
