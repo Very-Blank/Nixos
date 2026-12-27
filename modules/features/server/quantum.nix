@@ -93,14 +93,6 @@
                       type = lib.types.port;
                     };
 
-                    root = lib.mkOption {
-                      default = "/var/lib/quantum/data";
-                      description = ''
-                        The directory where Quantum stores files.
-                      '';
-                      type = lib.types.path;
-                    };
-
                     database = lib.mkOption {
                       default = "/var/lib/quantum/db.sqlite3";
                       description = ''
@@ -125,7 +117,7 @@
         };
 
         config = let
-          cfg = config.service.quantum;
+          cfg = config.services.quantum;
         in
           lib.mkIf cfg.enable {
             systemd = {
@@ -135,7 +127,7 @@
                 wantedBy = ["multi-user.target"];
 
                 environment = {
-                  FILEBROWSER_CONFIG = pkgs.formats.yaml.generate format cfg.settings;
+                  FILEBROWSER_CONFIG = format.generate "config.yaml" cfg.settings;
                 };
 
                 serviceConfig = {
@@ -145,7 +137,7 @@
 
                   StateDirectory = "quantum";
                   CacheDirectory = "quantum";
-                  WorkingDirectory = cfg.settings.root;
+                  WorkingDirectory = "/var/lib/quantum";
 
                   User = cfg.user;
                   Group = cfg.group;
@@ -196,7 +188,7 @@
             };
 
             users.groups = lib.mkIf (cfg.group == "quantum") {
-              filebrowser = {};
+              quantum = {};
             };
           };
       };
