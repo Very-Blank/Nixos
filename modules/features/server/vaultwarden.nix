@@ -136,26 +136,24 @@
             wrapper = config.services.borgbackup.jobs."vaultwarden".wrapper;
 
             baseSetup = x: ''
-              STAGING_DIR="$(mktemp -d /tmp/vaultwarden-restore.XXXXXX)"
-              cleanup() {
-                rm -rf "$STAGING_DIR"
-              }
-              trap cleanup EXIT
+              tmp="$(mktemp -d /tmp/vaultwarden-restore.XXXXXX)"
 
-              cd "$STAGING_DIR"
+              trap "rm -rf "\$tmp"" EXIT
+
+              cd "$tmp"
               ${wrapper} extract ::"${x}"
 
-              if [[ ! -f "$STAGING_DIR/vaultwarden/db.sqlite3" ]]; then
+              if [[ ! -f "$tmp/vaultwarden/db.sqlite3" ]]; then
                 echo "Extracted archive is missing vaultwarden/db.sqlite3; aborting without modifying live data." >&2
                 exit 1
               fi
 
               rm -f /var/lib/vaultwarden/db.sqlite3*
-              mv "$STAGING_DIR/vaultwarden/db.sqlite3" /var/lib/vaultwarden/db.sqlite3
+              mv "$tmp/vaultwarden/db.sqlite3" /var/lib/vaultwarden/db.sqlite3
 
-              if [[ -d "$STAGING_DIR/vaultwarden/attachments" ]]; then
+              if [[ -d "$tmp/vaultwarden/attachments" ]]; then
                 rm -rf /var/lib/vaultwarden/attachments
-                mv "$STAGING_DIR/vaultwarden/attachments" /var/lib/vaultwarden/attachments
+                mv "$tmp/vaultwarden/attachments" /var/lib/vaultwarden/attachments
               fi
 
               echo "Vaultwarden restore complete."
@@ -166,6 +164,7 @@
 
             restoreVaultScript = pkgs.writeShellApplication {
               name = "vaultwarden-restore";
+              runtimeInputs = [pkgs.coreutils pkgs.systemd];
               text =
                 ''
                   if [[ "$#" -ne 1 ]]; then
@@ -180,6 +179,7 @@
 
             restoreLatestVaultScript = pkgs.writeShellApplication {
               name = "vaultwarden-restore-latest";
+              runtimeInputs = [pkgs.coreutils pkgs.systemd];
               text =
                 safetyCheck
                 + ''

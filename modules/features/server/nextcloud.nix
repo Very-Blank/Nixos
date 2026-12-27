@@ -1,4 +1,5 @@
 {self, ...}: {
+  ## WARNING NOT MAINTAINED ANY MORE!
   flake = {
     nixosModules = {
       nextcloud = {

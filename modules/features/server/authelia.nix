@@ -402,7 +402,7 @@
                 type = lib.types.attrsOf (lib.types.submodule ({config, ...}: {
                   options = {
                     authelia = {
-                      enable = lib.mkEnableOption ''
+                      forwardAuth = lib.mkEnableOption ''
                         Enable authelia for this virtual host.
                       '';
                     };
@@ -418,7 +418,7 @@
                           };
                         };
 
-                        config = lib.mkIf (config.authelia.enable && name != "= ${authzLocation}") {
+                        config = lib.mkIf (config.authelia.forwardAuth && name != "= ${authzLocation}") {
                           extraConfig = lib.mkAfter (
                             lib.concatLines [
                               # Always clear user provided remotes.
@@ -489,7 +489,7 @@
                     };
                   };
 
-                  config = lib.mkIf config.authelia.enable {
+                  config = lib.mkIf config.authelia.forwardAuth {
                     locations = {
                       "= ${authzLocation}" = {
                         proxyPass = "http://127.0.0.1:9091/api/authz/auth-request";
@@ -541,7 +541,7 @@
                     server = {
                       endpoints =
                         lib.mkIf (
-                          lib.any (vhost: vhost.authelia.enable) (lib.attrValues
+                          lib.any (vhost: vhost.authelia.forwardAuth) (lib.attrValues
                             config.services.nginx.virtualHosts)
                         ) {
                           authz = {

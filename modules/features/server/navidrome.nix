@@ -146,7 +146,7 @@
           nginx = {
             virtualHosts."${cfg.domain}" = {
               authelia = {
-                enable = true;
+                forwardAuth = true;
               };
 
               locations = {
