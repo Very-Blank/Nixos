@@ -4,22 +4,205 @@
 }: {
   flake = {
     nixosModules = {
-      vikuja = {
+      vikunja = {
+        imports = with self.nixosModules; [
+          vikunjaBase
+          vikunjaNginx
+          vikunjaBorgbackup
+          vikunjaAuthelia
+          vikunjaPersistent
+        ];
       };
 
-      vikujaBase = {
+      vikunjaBase = {
+        lib,
+        config,
+        ...
+      }: {
+        options = {
+          features = {
+            quantum = {
+              domain = lib.mkOption {
+                type = lib.types.submodule {
+                  options = {
+                    base = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                    };
+
+                    child = lib.mkOption {
+                      type = lib.types.nonEmptyStr;
+                      default = "kanban";
+                    };
+                  };
+                };
+
+                apply = domain:
+                  domain
+                  // {
+                    __toString = self: "${self.child}.${self.base}";
+                  };
+              };
+            };
+          };
+        };
+
+        config = let
+          cfg = config.features.vikunja;
+        in {
+          services = {
+            vikunja = {
+              frontendScheme = "https";
+              frontendHostname = "${cfg.domain}";
+              address = "127.0.0.1";
+              database = "sqlite";
+              path = "/var/lib/vikunja/vikunja.sqlite3";
+            };
+          };
+        };
       };
 
-      vikujaNginx = {
+      vikunjaNginx = {config, ...}: let
+        cfg = config.features.vikunja;
+      in {
+        services = {
+          nginx = {
+            virtualHosts."${cfg.domain}" = {
+              useACMEHost = config.features.nginx.domain;
+              forceSSL = true;
+
+              extraConfig = ''
+                add_header Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" always;
+                # add_header X-Content-Type-Options "nosniff" always;
+                # add_header X-Frame-Options "SAMEORIGIN" always;
+                # add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+                # add_header Content-Security-Policy "frame-ancestors 'self';" always;
+              '';
+
+              locations = {
+                "/" = {
+                  proxyPass = "http://${config.services.vikunja.address}:${toString config.services.vikunja.port}";
+                  proxyWebsockets = true;
+                  extraConfig = ''
+                    ## Headers
+                    proxy_set_header Host $host;
+                    proxy_set_header X-Original-URL $scheme://$host$request_uri;
+                    proxy_set_header X-Forwarded-Proto $scheme;
+                    proxy_set_header X-Forwarded-Host $host;
+                    proxy_set_header X-Forwarded-URI $request_uri;
+                    proxy_set_header X-Forwarded-Ssl on;
+                    proxy_set_header X-Forwarded-For $remote_addr;
+                    proxy_set_header X-Real-IP $remote_addr;
+
+                    ## Basic Proxy Configuration
+                    client_body_buffer_size 20m;
+                    proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
+                    proxy_redirect  http://  $scheme://;
+                    proxy_http_version 1.1;
+                    proxy_buffers 64 256k;
+
+                    ## Advanced Proxy Configuration
+                    send_timeout 5m;
+                    proxy_read_timeout 360;
+                    proxy_send_timeout 360;
+                    proxy_connect_timeout 360;
+                  '';
+                };
+              };
+            };
+          };
+        };
       };
 
-      vikujaBorgbackup = {
+      vikunjaBorgbackup = {
       };
 
-      vikujaAuthelia = {
+      vikunjaAuthelia = {
+        lib,
+        config,
+        ...
+      }: let
+        cfg = config.features.vikunja;
+        clientId = "vikunja-client";
+      in {
+        sops = {
+          secrets = lib.mkIf config.core.sops.enable {
+            "services/authelia/oidc_vikunja_secret" = {
+              sopsFile = root + /secrets/services/authelia.yaml;
+              owner = config.services.authelia.instances.main.user;
+              group = config.services.authelia.instances.main.group;
+              mode = "0400";
+              restartUnits = ["authelia-main.service"];
+            };
+          };
+        };
+
+        services = {
+          authelia = {
+            instances = {
+              main = {
+                environmentVariables = {
+                  X_AUTHELIA_CONFIG_FILTERS = "template";
+                };
+
+                settings = {
+                  identity_providers = {
+                    oidc = {
+                      clients = [
+                        {
+                          client_id = clientId;
+                          client_secret = "{{ secret \"${config.sops.secrets."services/authelia/oidc_vikunja_secret".path}\" }}";
+
+                          client_name = "Vikunja";
+                          public = false;
+                          authorization_policy = "two_factor";
+                          require_pkce = false;
+                          pkce_challenge_method = "";
+                          redirect_uris = [
+                            "https://${cfg.domain}/api/auth/oidc/callback"
+                          ];
+                          scopes = ["openid" "profile" "email"];
+
+                          response_types = ["code"];
+                          grant_types = ["authorization_code"];
+                          access_token_signed_response_alg = "none";
+                          userinfo_signed_response_alg = "none";
+                          token_endpoint_auth_method = "client_secret_basic";
+                        }
+                      ];
+                    };
+                  };
+                };
+              };
+            };
+          };
+
+          vikunja = {
+            settings = {
+              auth = {
+                local = {
+                  enabled = false;
+                };
+
+                openid = {
+                  enabled = true;
+                  provides = [
+                    {
+                      name = "Login using authelia";
+                      inherit clientId;
+                      clientSecret = "\${FILEBROWSER_OIDC_CLIENT_SECRET}"; # From secrets/services/quantum.yaml
+                      authUrl = "https://${config.features.authelia.domain}";
+                      scope = "openid email profile";
+                      logoutRedirectUrl = "https://${config.features.authelia.domain}/logout";
+                    }
+                  ];
+                };
+              };
+            };
+          };
+        };
       };
 
-      vikujaPersistent = {
+      vikunjaPersistent = {
       };
     };
   };

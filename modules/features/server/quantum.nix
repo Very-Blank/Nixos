@@ -151,6 +151,7 @@
         config,
         ...
       }: let
+        cfg = config.features.vikunja;
         clientId = "filebrowser-quantum-client";
       in {
         sops = {
@@ -187,7 +188,7 @@
                           require_pkce = false;
                           pkce_challenge_method = "";
                           redirect_uris = [
-                            "https://${config.features.quantum.domain}/api/auth/oidc/callback"
+                            "https://${cfg.domain}/api/auth/oidc/callback"
                           ];
                           scopes = ["openid" "profile" "groups" "email"];
 
