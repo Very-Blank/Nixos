@@ -202,7 +202,19 @@
         };
       };
 
-      vikunjaPersistent = {
+      vikunjaPersistent = {config, ...}: {
+        preservation = {
+          preserveAt."/persistent" = {
+            directories = [
+              {
+                directory = "/var/lib/vikunja";
+                user = config.services.vikunja.user;
+                group = config.services.vikunja.group;
+                mode = "0700";
+              }
+            ];
+          };
+        };
       };
     };
   };
