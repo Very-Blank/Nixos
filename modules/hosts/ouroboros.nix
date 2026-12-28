@@ -65,11 +65,11 @@
           inherit domain;
         };
 
-        navidrome = {
+        quantum = {
           inherit domain;
         };
 
-        quantum = {
+        vikunja = {
           inherit domain;
         };
 

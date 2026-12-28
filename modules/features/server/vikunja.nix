@@ -22,7 +22,7 @@
       }: {
         options = {
           features = {
-            quantum = {
+            vikunja = {
               domain = lib.mkOption {
                 type = lib.types.submodule {
                   options = {
@@ -55,8 +55,10 @@
               frontendScheme = "https";
               frontendHostname = "${cfg.domain}";
               address = "127.0.0.1";
-              database = "sqlite";
-              path = "/var/lib/vikunja/vikunja.sqlite3";
+              database = {
+                type = "sqlite";
+                path = "/var/lib/vikunja/vikunja.sqlite3";
+              };
             };
           };
         };
