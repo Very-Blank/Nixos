@@ -78,7 +78,7 @@
         };
 
         config = {
-          sops.secrets = lib.mkIf config.core.sops.enable {
+          sops.secrets = {
             "services/borg/password" = {
               sopsFile = root + /secrets/services/borg.yaml;
             };
@@ -87,7 +87,7 @@
           features = {
             borg = {
               encryption = {
-                passCommand = lib.mkIf config.core.sops.enable "cat ${config.sops.secrets."services/borg/password".path}";
+                passCommand = "cat ${config.sops.secrets."services/borg/password".path}";
               };
             };
           };

@@ -119,16 +119,12 @@
       vikunjaBorgbackup = {
       };
 
-      vikunjaAuthelia = {
-        lib,
-        config,
-        ...
-      }: let
+      vikunjaAuthelia = {config, ...}: let
         cfg = config.features.vikunja;
         clientId = "vikunja-client";
       in {
         sops = {
-          secrets = lib.mkIf config.core.sops.enable {
+          secrets = {
             "services/authelia/oidc_vikunja_secret" = {
               sopsFile = root + /secrets/services/authelia.yaml;
               owner = config.services.authelia.instances.main.user;

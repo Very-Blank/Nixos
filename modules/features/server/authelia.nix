@@ -57,7 +57,7 @@
           cfg = config.features.authelia;
         in {
           sops = {
-            secrets = lib.mkIf config.core.sops.enable {
+            secrets = {
               "services/authelia/jwt_secret" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
                 restartUnits = ["authelia-main.service"];
@@ -96,7 +96,7 @@
                 main = {
                   enable = true;
 
-                  secrets = lib.mkIf config.core.sops.enable {
+                  secrets = {
                     jwtSecretFile = config.sops.secrets."services/authelia/jwt_secret".path;
                     storageEncryptionKeyFile = config.sops.secrets."services/authelia/storage_encryption_key".path;
                     oidcHmacSecretFile = config.sops.secrets."services/authelia/oidc_hmac_secret".path;
@@ -129,7 +129,7 @@
                         disable = true;
                       };
 
-                      file = lib.mkIf config.core.sops.enable {
+                      file = {
                         inherit (config.sops.secrets."services/authelia/users_database") path;
                       };
                     };

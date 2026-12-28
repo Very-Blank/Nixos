@@ -51,14 +51,14 @@
           cfg = config.features.vaultwarden;
         in {
           sops = {
-            secrets = lib.mkIf config.core.sops.enable {
+            secrets = {
               "services/vaultwarden/env".sopsFile = root + /secrets/services/vaultwarden.yaml;
             };
           };
 
           services.vaultwarden = {
             enable = true;
-            environmentFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/vaultwarden/env".path;
+            environmentFile = config.sops.secrets."services/vaultwarden/env".path;
 
             config = {
               DOMAIN = "https://${cfg.domain}";

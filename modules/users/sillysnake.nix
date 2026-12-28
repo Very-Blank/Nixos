@@ -16,7 +16,7 @@
       packages = self.packages.${pkgs.stdenv.hostPlatform.system};
     in {
       sops = {
-        secrets = lib.mkIf config.core.sops.enable {
+        secrets = {
           "users/${user}/password-hash" = {
             sopsFile = root + /secrets/users/${user}.yaml;
             neededForUsers = true;
@@ -29,7 +29,7 @@
           ${user} = {
             shell = packages.zsh;
 
-            hashedPasswordFile = lib.mkIf config.core.sops.enable config.sops.secrets."users/${user}/password-hash".path;
+            hashedPasswordFile = lib.mkDefault config.sops.secrets."users/${user}/password-hash".path;
 
             isNormalUser = true;
 
@@ -44,6 +44,7 @@
         users = {
           users = {
             ${user} = {
+              hashedPasswordFile = lib.mkForce null;
               password = "test";
             };
           };

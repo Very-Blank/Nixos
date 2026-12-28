@@ -24,7 +24,7 @@
       config = let
         cfg = config.features.cloudflare-dyndns;
       in {
-        sops.secrets = lib.mkIf config.core.sops.enable {
+        sops.secrets = {
           "services/cloudflare/token" = {
             sopsFile = root + /secrets/services/cloudflare.yaml;
           };
@@ -37,7 +37,7 @@
           certs.${cfg.domain} = {
             extraDomainNames = ["*.${cfg.domain}"];
             dnsProvider = "cloudflare";
-            credentialFiles = lib.mkIf config.core.sops.enable {
+            credentialFiles = {
               "CLOUDFLARE_DNS_API_TOKEN_FILE" = config.sops.secrets."services/cloudflare/token".path;
             };
           };
@@ -46,7 +46,7 @@
         services = {
           cloudflare-dyndns = {
             enable = true;
-            apiTokenFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/cloudflare/token".path;
+            apiTokenFile = config.sops.secrets."services/cloudflare/token".path;
 
             domains = [
               cfg.domain

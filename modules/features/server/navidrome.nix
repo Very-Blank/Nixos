@@ -49,7 +49,7 @@
 
         config = {
           sops = {
-            secrets = lib.mkIf config.core.sops.enable {
+            secrets = {
               "services/navidrome/env" = {
                 sopsFile = root + /secrets/services/navidrome.yaml;
                 restartUnits = ["navidrome.service"];
@@ -75,7 +75,7 @@
                 EnableInsightsCollector = false; # FUCK you!
               };
 
-              environmentFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/navidrome/env".path;
+              environmentFile = config.sops.secrets."services/navidrome/env".path;
             };
           };
         };

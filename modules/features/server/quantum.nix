@@ -53,7 +53,7 @@
           cfg = config.features.quantum;
         in {
           sops = {
-            secrets = lib.mkIf config.core.sops.enable {
+            secrets = {
               "services/quantum/env" = {
                 sopsFile = root + /secrets/services/quantum.yaml;
                 restartUnits = ["quantum.service"];
@@ -64,7 +64,7 @@
           services = {
             quantum = {
               enable = true;
-              environmentFile = lib.mkIf config.core.sops.enable config.sops.secrets."services/quantum/env".path;
+              environmentFile = config.sops.secrets."services/quantum/env".path;
               settings = {
                 http = {
                   trustProxyHeaders = true;
@@ -146,16 +146,12 @@
         };
       };
 
-      quantumAuthelia = {
-        lib,
-        config,
-        ...
-      }: let
+      quantumAuthelia = {config, ...}: let
         cfg = config.features.vikunja;
         clientId = "filebrowser-quantum-client";
       in {
         sops = {
-          secrets = lib.mkIf config.core.sops.enable {
+          secrets = {
             "services/authelia/oidc_quantum_secret" = {
               sopsFile = root + /secrets/services/authelia.yaml;
               owner = config.services.authelia.instances.main.user;
