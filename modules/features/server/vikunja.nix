@@ -117,6 +117,9 @@
       };
 
       vikunjaBorgbackup = {
+        warnings = [
+          "Vikunja doesn't have it's borgbackup module implemented."
+        ];
       };
 
       vikunjaAuthelia = {config, ...}: let
@@ -201,14 +204,14 @@
         };
       };
 
-      vikunjaPersistent = {config, ...}: {
+      vikunjaPersistent = {
         preservation = {
           preserveAt."/persistent" = {
             directories = [
               {
                 directory = "/var/lib/vikunja";
-                user = config.services.vikunja.user;
-                group = config.services.vikunja.group;
+                user = "vikunja";
+                group = "vikunja";
                 mode = "0700";
               }
             ];

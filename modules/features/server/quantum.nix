@@ -129,6 +129,9 @@
       };
 
       quantumBorg = {
+        warnings = [
+          "Quantum doesn't have it's borgbackup module implemented."
+        ];
       };
 
       quantumPersistent = {config, ...}: {
