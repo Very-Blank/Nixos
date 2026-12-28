@@ -21,6 +21,7 @@
         authelia
         vaultwarden
         quantum
+        vikunja
       ];
 
       core = {

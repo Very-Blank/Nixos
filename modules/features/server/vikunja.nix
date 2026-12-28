@@ -1,6 +1,7 @@
 {
   self,
   root,
+  ...
 }: {
   flake = {
     nixosModules = {
