@@ -53,10 +53,10 @@
         #     BORG_RSH = "ssh -i /root/.ssh/hetzner -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes";
         #   };
         # };
-        #
-        # nginx = {
-        #   domain = domain.base;
-        # };
+
+        nginx = {
+          domain = domain.base;
+        };
 
         # authelia = {
         #   inherit domain;
