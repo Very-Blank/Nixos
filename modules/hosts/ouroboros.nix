@@ -14,12 +14,12 @@
         sillysnake
 
         cloudflare-dyndns
-        # borg
+        borg
         fail2ban
         openssh
         nginx
         # authelia
-        # vaultwarden
+        vaultwarden
         # quantum
         # vikunja
       ];
