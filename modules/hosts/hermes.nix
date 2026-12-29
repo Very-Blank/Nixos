@@ -16,6 +16,7 @@
         tuxedo
         audio
         blank
+        mullvad
       ];
 
       core = {
