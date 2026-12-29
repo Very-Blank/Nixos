@@ -29,8 +29,9 @@
           name = "ouroboros";
         };
 
-        # TODO: Replace with real disk id
-        disko.main = "placeholder-disk-id";
+        disko = {
+          main = "nvme-Micron_2450_NVMe_256GB_23354360A24B";
+        };
       };
 
       features = let
