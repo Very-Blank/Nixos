@@ -17,7 +17,7 @@
         # borg
         fail2ban
         openssh
-        # nginx
+        nginx
         # authelia
         # vaultwarden
         # quantum

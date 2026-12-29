@@ -159,7 +159,7 @@
         };
       };
 
-      nginxFail2ban = {lib, ...}: {
+      nginxFail2ban = {
         services = {
           fail2ban = {
             jails = {
@@ -167,25 +167,28 @@
                 settings = {
                   backend = "auto";
                   port = "http,https";
-                  filter = "nginx";
                   logpath = "/var/log/nginx/access.log";
 
                   bantime = "2h";
                   maxretry = 5;
                   findtime = 600;
                 };
+
+                filter.Definition = {
+                  datepattern = [
+                    ''^[^"]* \[({DATE})\] "''
+                    "{^LN-BEG}"
+                  ];
+
+                  failregex = [
+                    ''^<HOST> - [^"]+ \[\] "(?:GET|POST|HEAD) /+(?i:wp-|boaform|phpmyadmin|\.env(?:\.|/|\?|\s|")|\.git(?:/|\?|\s|"))''
+                    ''^<HOST> - [^"]+ \[\] "(?:GET|POST|HEAD) [^\s?"]+\.(?i:dll|so|cfm|aspx?)(?:\?|\s|")''
+                    ''^<HOST> - [^"]+ \[\] "[^"]*\\x[0-9a-fA-F]{2}[^"]*" 400\b''
+                  ];
+                };
               };
             };
           };
-        };
-
-        environment.etc = {
-          "fail2ban/filter.d/nginx.local".text = lib.mkDefault (lib.mkAfter ''
-            [Definition]
-            failregex = ^<HOST> - \S+ \[[^\]]+\] "(?:GET|POST|HEAD) /(?:wp-|boaform|phpmyadmin|\.env|\.git)
-                        ^<HOST> - \S+ \[[^\]]+\] "(?:GET|POST|HEAD) \S+\.(?:dll|so|cfm|asp)(?:\?|\s)
-                        ^<HOST> - \S+ \[[^\]]+\] "[^"]*\\x[0-9a-fA-F]{2}
-          '');
         };
       };
     };
