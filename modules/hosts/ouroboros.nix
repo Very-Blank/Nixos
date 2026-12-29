@@ -46,13 +46,13 @@
           };
         };
 
-        # borg = {
-        #   repo = name: "ssh://u561700@u561700.your-storagebox.de:23/./${name}";
-        #
-        #   environment = {
-        #     BORG_RSH = "ssh -i /root/.ssh/hetzner -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes";
-        #   };
-        # };
+        borg = {
+          repo = name: "ssh://u561700@u561700.your-storagebox.de:23/./${name}";
+
+          environment = {
+            BORG_RSH = "ssh -i /root/.ssh/hetzner -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes";
+          };
+        };
 
         nginx = {
           domain = domain.base;
@@ -62,9 +62,9 @@
         #   inherit domain;
         # };
         #
-        # vaultwarden = {
-        #   inherit domain;
-        # };
+        vaultwarden = {
+          inherit domain;
+        };
         #
         # quantum = {
         #   inherit domain;
