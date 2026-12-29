@@ -352,7 +352,8 @@
                     limit_req zone=ip burst=5 nodelay;
 
                     ## Allow only lan connections.
-                    allow 192.168.0.0/24;
+                    ## This is pretty loose.
+                    allow 192.168.0.0/16;
                     deny all;
                   '';
                 };
