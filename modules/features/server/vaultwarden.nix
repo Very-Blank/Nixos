@@ -138,7 +138,7 @@
             baseSetup = x: ''
               tmp="$(mktemp -d /tmp/vaultwarden-restore.XXXXXX)"
 
-              trap "rm -rf "\$tmp"" EXIT
+              trap 'rm -rf "\$tmp"' EXIT
 
               cd "$tmp"
               ${wrapper} extract ::"${x}"
