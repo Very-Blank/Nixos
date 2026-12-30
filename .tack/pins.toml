@@ -31,6 +31,12 @@ url = "github:feel-co/hjem"
 [inputs.tools.nixnvim]
 url = "my:NixNvim"
 
+[inputs.server.sefirah]
+url = "my:Sefirah"
+
+[inputs.server.deploy-rs]
+url = "github:serokell/deploy-rs"
+
 [inputs.desktop.niri]
 url = "github:niri-wm/niri"
 
@@ -50,6 +56,3 @@ type = "fetch"
 
 [inputs.personal.colors]
 url = "my:colors"
-
-[inputs.personal.sefirah]
-url = "my:Sefirah"

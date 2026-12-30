@@ -3,6 +3,7 @@
     nixosModules.defaults = {
       lib,
       pkgs,
+      config,
       ...
     }: {
       time = {
@@ -39,6 +40,8 @@
       };
 
       nix = {
+        package = pkgs.lix;
+
         registry = {
           nixpkgs = {
             flake = inputs.nixpkgs;
@@ -58,6 +61,9 @@
           allowed-users = ["root" "@wheel"];
 
           auto-optimise-store = true;
+          print-missing = true;
+          show-trace = true;
+          log-format = "multiline";
         };
 
         gc = {
@@ -70,6 +76,15 @@
 
       system = {
         stateVersion = "26.11";
+
+        activationScripts.diff = {
+          supportsDryActivation = true;
+          text = ''
+            if [[ -e /run/current-system ]]; then
+              ${lib.getExe config.nix.package} store diff-closures /run/current-system "$systemConfig"
+            fi
+          '';
+        };
 
         checks = [
           (

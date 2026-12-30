@@ -1,6 +1,7 @@
 {
   "$declared": {
     "colors": "github:Very-Blank/colors",
+    "deploy-rs": "github:serokell/deploy-rs",
     "disko": "github:nix-community/disko",
     "firefox-addons": "gitlab:rycee/nur-expressions",
     "firefox-gnome-theme": "github:rafaelmardojai/firefox-gnome-theme",
@@ -25,6 +26,15 @@
     "lastModified": 1797425537,
     "public": true
   },
+  "deploy-rs": {
+    "type": "github",
+    "owner": "serokell",
+    "repo": "deploy-rs",
+    "rev": "0ce0cab976b2b9fad4ebbe21d366300830f4a67a",
+    "narHash": "sha256-kGDkmMIvKt7Kiq3tzIa+iHVVG2SPH+6tNcbm57sp65U=",
+    "lastModified": 1798042246,
+    "public": true
+  },
   "disko": {
     "type": "github",
     "owner": "nix-community",
@@ -38,9 +48,9 @@
     "type": "gitlab",
     "owner": "rycee",
     "repo": "nur-expressions",
-    "rev": "0753b1da2614dba6758a2410ee517e82ae23228e",
-    "narHash": "sha256-/jiAGhX+KANm0/34fsXAN9oJ86dki6cy2iR1SOWgaRo=",
-    "lastModified": 1798430571
+    "rev": "84b8bceed65384d33c5bc09eedd6858942c3755b",
+    "narHash": "sha256-qzhyEfn1cKGQIatL2mHv4y3/eiC8HXnZsqJs67DJISg=",
+    "lastModified": 1798603366
   },
   "firefox-gnome-theme": {
     "type": "github",
@@ -68,9 +78,9 @@
     "type": "github",
     "owner": "feel-co",
     "repo": "hjem",
-    "rev": "30de372598c69d4e9e60d8dc475b94ade5374f6d",
-    "narHash": "sha256-olKRa9I/qbBn7Al2xLxLUNc4Bv+vYikOXwHlxkswUTw=",
-    "lastModified": 1797908924,
+    "rev": "c498394da46e48fd817dfeefe513ad60fadaab23",
+    "narHash": "sha256-185V9XkUsBkIVpNO/pWF8sZcXdtsko5lJCEwOBiPu2E=",
+    "lastModified": 1798581216,
     "public": true
   },
   "import-tree": {
@@ -86,18 +96,18 @@
     "type": "github",
     "owner": "niri-wm",
     "repo": "niri",
-    "rev": "d6754e6ceac9fcbb19c7fd573799d457400b2a3e",
-    "narHash": "sha256-SQlTKDWJL3cQd9TWQCt2bkCI8V8WsCnc9tdD/CWl3ao=",
-    "lastModified": 1798291244,
+    "rev": "916ab0abcf2f5cb1021fd9c8e10689c01908aa54",
+    "narHash": "sha256-wEZbbqNJKD1faBXwjys5UPa6My0rahSmk6VC/nAy2A0=",
+    "lastModified": 1798539091,
     "public": true
   },
   "niri-nix": {
     "type": "git",
     "url": "https://codeberg.org/BANanaD3V/niri-nix",
     "ref": "HEAD",
-    "rev": "41a29838c88faa2963b6a9d5d78f97feb0ef247a",
-    "narHash": "sha256-jwev15gp46FYjUh5Br4akkEdukoKUhx5G9E5nLhM0Wg=",
-    "lastModified": 1798416683
+    "rev": "f5dfbe2bbb77e7bb194579758adc15d2331c43fc",
+    "narHash": "sha256-IINRlXVZZiF7dwVC11ADMWC5R2ElxqHizDwxgUG7OYU=",
+    "lastModified": 1798589013
   },
   "nixnvim": {
     "type": "github",
@@ -110,10 +120,10 @@
   },
   "nixpkgs": {
     "type": "tarball",
-    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1152056.08188e722768/nixexprs.tar.zst?lastModified=1798271609&rev=08188e72276848880a783b2a36619fe3766f3173",
-    "rev": "08188e72276848880a783b2a36619fe3766f3173",
-    "narHash": "sha256-ImXzMF0uU8QIoXfKlrcpfTsa22ICVBPxGHyh2TgRhAQ=",
-    "lastModified": 1798271609
+    "url": "https://releases.nixos.org/nixos/unstable/nixos-27.05pre1153835.c4761e97a7a1/nixexprs.tar.zst?lastModified=1798465808&rev=c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+    "rev": "c4761e97a7a1219b83355ea42658cecc5f6d9b40",
+    "narHash": "sha256-R8a1KR9nCLLKNBob20JM3KihzL5r6rT0UgBOqxfIKhw=",
+    "lastModified": 1798465808
   },
   "preservation": {
     "type": "github",
