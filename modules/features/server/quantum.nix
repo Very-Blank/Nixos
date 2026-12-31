@@ -150,7 +150,7 @@
       };
 
       quantumAuthelia = {config, ...}: let
-        cfg = config.features.vikunja;
+        cfg = config.features.quantum;
         clientId = "filebrowser-quantum-client";
       in {
         sops = {
