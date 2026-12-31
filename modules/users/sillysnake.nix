@@ -36,6 +36,10 @@
             extraGroups = [
               "wheel"
             ];
+
+            packages = [
+              pkgs.rsync
+            ];
           };
         };
       };

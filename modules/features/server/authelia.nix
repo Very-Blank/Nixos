@@ -223,7 +223,7 @@
                   RemainAfterExit = true;
                   ExecStart = pkgs.writeShellScript "authelia-init-secrets" ''
                     set -euo pipefail
-                          
+                                      
                     umask 077
                     ${lib.getExe' pkgs.coreutils "mkdir"} -p "${cfg.secretsDir}"
                     ${lib.getExe' pkgs.coreutils "chmod"} 0700 "${cfg.secretsDir}"
@@ -699,6 +699,12 @@
                 directory = "/var/lib/authelia-main";
                 user = "authelia-main";
                 group = "authelia-main";
+                mode = "0700";
+              }
+              {
+                directory = "/var/lib/authelia-secrets";
+                user = "root";
+                group = "root";
                 mode = "0700";
               }
             ];
