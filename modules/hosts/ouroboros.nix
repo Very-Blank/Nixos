@@ -13,6 +13,7 @@
         ignoreLid
         sillysnake
 
+        deploy-rs
         cloudflare-dyndns
         borg
         fail2ban
@@ -73,6 +74,11 @@
         # vikunja = {
         #   inherit domain;
         # };
+        deploy-rs = {
+          authorizedKeys = [
+            "ssh-mldsa44-ed25519 AAAAE3NzaC1tbGRzYTQ0LWVkMjU1MTkAAAVAI56riwbWzAxKUW6nzj1fib5uhZriUn1pxNmrupSbBwO8Bt1iDybGwWhb8bNbYppPuyvSCAlOxL50JmsVptQEunp8k2Xh+Nj/9GO1yu8iXzXqkmdRP4ONzUvxbZwbsqiWPNYW1qFHmZxew3ojg5ekLHhEWKqsCt7IX0lwuGGNw610N9wB/Q9MHDkbOIU6bCXgsaA8ZqxKR4R4GL+75dUnIyW93vnGJob5u6fPmFgdwSdE+W0GBcUXeaH7vMbgrZgPRHrg8Ghe1/jM83qYGrDBz2C6LRwfOUSZ7loWRFCjznOe4Ra/JwVTvJYU65btrnKHOnsmgxHgKe3lDyXXBiI6gGY9VonbSR7IaOBAM+8J4YwKZRfqBIZ5aSat3aROUboDJEb070TDkXxiWBZogkxizxwljEpxIkM6CIB9ApZpmQhte373IaYmvFYlRl9G0twqkqfqEPW10qWxqEx8NZr+gPsQ+fD0yFpCE0QZqhogNH95vMffdMMYlGMqdki+hxU480b7goi/M2s/27trK4yr25+MIowaRRpjSlr+q+FAXjnOM1UXdGVz2YwAeNK6U7fSESv7MVmQ0NYg9+EZ9Omm4LjkOw+5l8K33r9ZgX/yizRB4RqTuLZ6Zn7sAWetLfAX+oOiGZHI9cKNySUuv79Pr5EHWjFWjyQG8eI1aAj7c54JMZ6fnMpV2UhX9x7vWeyXCwgRgOyJMpXTMsch8r6cvWVMS0v5PsnOAeE7zjhLQQXwjWxR/WgzEu20iVNbG94ZoL+VTc7aXHPvLQ2PcP/qKEEyhHn4pf+31XTtt3TaFLpI6zceY8qyALVXCWQq29qoY2zzE6B5HCreGggXyZZJh+jRurISAhqQg1wqk+hOSpxipqe4VsEMN5Fj5k3N0yVyNAUHyRaEYyPL+EELoZIn7T+pKd3gEbh3Ctq/Sh/5yY6VjqGNR6EzLqEupL1NcI4IhBRx/bJACUmpMJlaUpgU3wapRD9lsN9+Kb0RI0QFyVEbFBMSytcm5rMsT/Pn56Ppwaug0NEgPp56ETUE9iNCyCkJ6upVfiygmI884I52ULTQt4Pxwk41G+ujeoXJu1tkSkToctY9IIXadeZrHYNuJ+XwIoVprXaVANFEVvKC1SOUrsL5zZq9acrwUv6JAaTRTr2VYyMHFlyM3KsZ29ZsjK9nmqY51DvNDcXkF3u/zT1wle3lriBBvXQE1LbsvMM3XAU2ZFUMbdnx6WHPxDV+eQ83xbgPJHmqqGqNZi27lFI67GPjziNANGQB+jfOYy73ULB1FgJUPaj9PCB/vyklwlaGtq8kh6GJs0LCi1/3+sSGI19p93s0BkWgrEP7tj5XALTXOVGV2ydgnwX2nRl8uNMSYqMU48BY2ytzSEHawd32hiT6688p+2TDvNc2zfNTzILhSe7AKUIePkPWEJGKyxX8J1YbL1nghVpR6Tg8BhyiTTO2wx9ZfQ7ENGS1Kga22ixwbNvyuyaBFHaAim2Q/xomKLahHB2OArNISTPsLvz3RnFlG8TQ97hdCt+NtRTND8pjOO89spiuJMfhzA3UzeG28qY4bgjzorRvj5iaaLcCw4gdUrrZd31LLvxVk6QsFNZFRspr5l912HwwMbOI6v9oZRScwEpJpXeBKKIJEJyt2X4j5iqO/8ENmhyCLNllExzSwj35RvWvrrNsQQzZ569l07ZiEOApicHj2/lTrzn2FfCc6YjfRYutXSqgYyDyZpKMn38X46FM6TYT2NylJljnAl/K5uwFjZXzXbQsxFTXh5Dc0ivY2GUFv6sNfHLx hermes"
+          ];
+        };
 
         openssh = {
           users = {

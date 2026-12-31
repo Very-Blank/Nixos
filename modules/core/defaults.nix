@@ -11,7 +11,12 @@
       };
 
       users = {
-        mutableUsers = lib.mkDefault false;
+        mutableUsers = false;
+        users = {
+          root = {
+            hashedPassword = "!";
+          };
+        };
       };
 
       security = {
@@ -29,13 +34,7 @@
       };
 
       environment = {
-        systemPackages = [
-          pkgs.wget
-          pkgs.unzip
-          pkgs.tree
-          pkgs.rsync
-        ];
-
+        systemPackages = [];
         defaultPackages = lib.mkForce [];
       };
 
@@ -58,7 +57,7 @@
             "flakes"
           ];
 
-          allowed-users = ["root" "@wheel"];
+          allowed-users = ["root"];
 
           auto-optimise-store = true;
           print-missing = true;
