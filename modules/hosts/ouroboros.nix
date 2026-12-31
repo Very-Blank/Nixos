@@ -59,10 +59,10 @@
           domain = domain.base;
         };
 
-        # authelia = {
-        #   inherit domain;
-        # };
-        #
+        authelia = {
+          inherit domain;
+        };
+
         vaultwarden = {
           inherit domain;
         };
