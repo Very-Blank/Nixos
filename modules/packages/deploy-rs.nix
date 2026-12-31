@@ -84,7 +84,7 @@
           };
         };
 
-        # This way we don't have to have pam on.
+        # This way we don't have to have pam.sshAgentAuth on.
         # If you do you can remove the ["NOPASSWD"] option.
         security = {
           sudo.extraRules = [
