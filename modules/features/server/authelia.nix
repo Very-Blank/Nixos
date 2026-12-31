@@ -18,6 +18,7 @@
 
       autheliaBase = {
         lib,
+        pkgs,
         config,
         ...
       }: {
@@ -45,6 +46,14 @@
                   };
               };
 
+              secretsDir = lib.mkOption {
+                type = lib.types.pathWith {
+                  inStore = false;
+                  absolute = true;
+                };
+                default = "/var/lib/authelia-secrets";
+              };
+
               sessionName = lib.mkOption {
                 type = lib.types.nonEmptyStr;
                 default = "authelia_session";
@@ -58,22 +67,7 @@
         in {
           sops = {
             secrets = {
-              "services/authelia/jwt_secret" = {
-                sopsFile = root + /secrets/services/authelia.yaml;
-                restartUnits = ["authelia-main.service"];
-              };
-
               "services/authelia/storage_encryption_key" = {
-                sopsFile = root + /secrets/services/authelia.yaml;
-                restartUnits = ["authelia-main.service"];
-              };
-
-              "services/authelia/oidc_hmac_secret" = {
-                sopsFile = root + /secrets/services/authelia.yaml;
-                restartUnits = ["authelia-main.service"];
-              };
-
-              "services/authelia/oidc_issuer_private_key" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
                 restartUnits = ["authelia-main.service"];
               };
@@ -97,10 +91,12 @@
                   enable = true;
 
                   secrets = {
-                    jwtSecretFile = config.sops.secrets."services/authelia/jwt_secret".path;
                     storageEncryptionKeyFile = config.sops.secrets."services/authelia/storage_encryption_key".path;
-                    oidcHmacSecretFile = config.sops.secrets."services/authelia/oidc_hmac_secret".path;
-                    oidcIssuerPrivateKeyFile = config.sops.secrets."services/authelia/oidc_issuer_private_key".path;
+
+                    # These are automatically generated and rotated!
+                    jwtSecretFile = cfg.secretsDir;
+                    oidcHmacSecretFile = cfg.secretsDir;
+                    oidcIssuerPrivateKeyFile = cfg.secretsDir;
                   };
 
                   settings = {
@@ -186,11 +182,87 @@
           };
 
           systemd = {
-            services = {
+            services = let
+              generateSecret = target: generator: force: let
+                secret = "${cfg.secretsDir}/${target}";
+                guardedReplace = replaceScript:
+                  if !force
+                  then ''
+                    if [[ ! -s "${secret}" ]]; then
+                      ${replaceScript}
+                    fi
+                  ''
+                  else replaceScript;
+              in
+                guardedReplace
+                ''
+                  tmp=$(${lib.getExe' pkgs.coreutils "mktemp"} "${cfg.secretsDir}/tmp.XXXXXX")
+                  ${generator "$tmp"}
+                  ${lib.getExe' pkgs.coreutils "chmod"} 0600 "$tmp"
+                  ${lib.getExe' pkgs.coreutils "mv"} "$tmp" "${secret}"
+                '';
+            in {
               authelia-main = {
                 serviceConfig = {
                   MemoryMax = "512M";
                 };
+              };
+
+              authelia-init-secrets = {
+                description = "Generate missing Authelia rotatable secrets";
+
+                before = ["authelia-main.service"];
+                requiredBy = ["authelia-main.service"];
+                wantedBy = ["multi-user.target"];
+
+                serviceConfig = {
+                  Type = "oneshot";
+                  RemainAfterExit = true;
+                  ExecStart = pkgs.writeShellScript "authelia-init-secrets" ''
+                    set -euo pipefail
+                                      
+                    umask 077
+                    ${lib.getExe' pkgs.coreutils "mkdir"} -p "${cfg.secretsDir}"
+                    ${lib.getExe' pkgs.coreutils "chmod"} 0700 "${cfg.secretsDir}"
+
+                    ${generateSecret "jwt.key" (file: "${lib.getExe pkgs.openssl} rand -hex 64 > \"${file}\"") false}
+                    ${generateSecret "oidc-hmac.key" (file: "${lib.getExe pkgs.openssl} rand -hex 64 > \"${file}\"") false}
+                    ${generateSecret "oidc-issuer.key" (file: "${lib.getExe pkgs.openssl} genrsa -out \"${file}\" 4096 2>/dev/null") false}
+                  '';
+                };
+              };
+
+              # Periodic rotation service + timer
+              authelia-rotate-secrets = {
+                description = "Rotate Authelia JWT and OIDC signing secrets";
+
+                after = ["authelia-init-secrets.service"];
+
+                serviceConfig = {
+                  Type = "oneshot";
+                  ExecStart = pkgs.writeShellScript "authelia-rotate-secrets" ''
+                    set -euo pipefail
+
+                    umask 077
+                    ${lib.getExe' pkgs.coreutils "mkdir"} -p "${cfg.secretsDir}"
+                    ${lib.getExe' pkgs.coreutils "chmod"} 0700 "${cfg.secretsDir}"
+
+                    ${generateSecret "jwt.key" (file: "${lib.getExe pkgs.openssl} rand -hex 64 > \"${file}\"") true}
+                    ${generateSecret "oidc-hmac.key" (file: "${lib.getExe pkgs.openssl} rand -hex 64 > \"${file}\"") true}
+                    ${generateSecret "oidc-issuer.key" (file: "${lib.getExe pkgs.openssl} genrsa -out \"${file}\" 4096 2>/dev/null") true}
+
+                    ${lib.getExe' pkgs.systemd "systemctl"} try-restart authelia-main.service
+                  '';
+                };
+              };
+            };
+
+            timers.authelia-rotate-secrets = {
+              description = "Periodically rotate Authelia JWT and OIDC secrets";
+              wantedBy = ["timers.target"];
+              timerConfig = {
+                OnCalendar = "*-*-01 04:00:00";
+                Persistent = true;
               };
             };
           };
@@ -265,6 +337,7 @@
             # https://search.nixos.org/options?channel=unstable&query=borgbackup&show=services.borgbackup.jobs.%3Cname%3E.wrapper
             wrapper = config.services.borgbackup.jobs."authelia".wrapper;
 
+            # FIXME: This is kind of shit.
             baseSetup = x: ''
               umask 0077
 

@@ -19,7 +19,7 @@
         fail2ban
         openssh
         nginx
-        # authelia
+        authelia
         vaultwarden
         # quantum
         # vikunja
