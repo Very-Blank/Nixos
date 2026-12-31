@@ -94,9 +94,9 @@
                     storageEncryptionKeyFile = config.sops.secrets."services/authelia/storage_encryption_key".path;
 
                     # These are automatically generated and rotated!
-                    jwtSecretFile = cfg.secretsDir;
-                    oidcHmacSecretFile = cfg.secretsDir;
-                    oidcIssuerPrivateKeyFile = cfg.secretsDir;
+                    jwtSecretFile = "${cfg.secretsDir}/jwt.key";
+                    oidcHmacSecretFile = "${cfg.secretsDir}/oidc-hmac.key";
+                    oidcIssuerPrivateKeyFile = "${cfg.secretsDir}/oidc-issuer.key";
                   };
 
                   settings = {
@@ -220,7 +220,7 @@
                   RemainAfterExit = true;
                   ExecStart = pkgs.writeShellScript "authelia-init-secrets" ''
                     set -euo pipefail
-                                
+                              
                     umask 077
                     ${lib.getExe' pkgs.coreutils "mkdir"} -p "${cfg.secretsDir}"
                     ${lib.getExe' pkgs.coreutils "chmod"} 0700 "${cfg.secretsDir}"
