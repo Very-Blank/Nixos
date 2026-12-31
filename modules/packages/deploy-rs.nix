@@ -25,7 +25,7 @@
               confirmTimeout = 60;
 
               path =
-                inputs.deploy-rs.lib.x86_64-linux.activate.nixos.lib.activate.nixos
+                inputs.deploy-rs.lib.x86_64-linux.activate.nixos
                 self.nixosConfigurations.ouroboros;
             };
           };
