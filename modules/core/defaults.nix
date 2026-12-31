@@ -30,7 +30,6 @@
       programs = {
         nano.enable = false;
         vim.enable = true;
-        tack.enable = true;
       };
 
       environment = {
