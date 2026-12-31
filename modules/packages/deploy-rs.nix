@@ -60,6 +60,7 @@
             deploy = {
               isSystemUser = true;
               group = "deploy";
+              hashedPassword = "!";
 
               shell = pkgs.bash;
 
@@ -73,6 +74,14 @@
           };
 
           groups.deploy = {};
+        };
+
+        services = {
+          openssh = {
+            settings = {
+              AllowUsers = ["deploy"];
+            };
+          };
         };
 
         # This way we don't have to have pam on.
