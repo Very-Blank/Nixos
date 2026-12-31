@@ -39,6 +39,7 @@
 
             packages = [
               pkgs.rsync
+              pkgs.sops
             ];
           };
         };

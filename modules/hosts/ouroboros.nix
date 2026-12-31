@@ -156,18 +156,18 @@
 
       boot = {
         initrd = {
-          availableKernelModules = ["nvme" "xhci_pci" "usb_storage" "sd_mod" "rtsx_pci_sdmmc"];
+          availableKernelModules = ["xhci_pci" "ahci" "nvme"];
           kernelModules = [];
         };
 
-        kernelModules = ["kvm-amd"];
+        kernelModules = ["kvm-intel"];
         extraModulePackages = [];
       };
 
       nixpkgs.hostPlatform = lib.mkDefault "x86_64-linux";
       hardware = {
         cpu = {
-          amd = {
+          intel = {
             updateMicrocode = lib.mkDefault config.hardware.enableRedistributableFirmware;
           };
         };
