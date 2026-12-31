@@ -17,7 +17,7 @@
             system = {
               user = "root";
               sshUser = "deploy";
-              sshOpts = ["-o" "LogLevel=ERROR"];
+              sshOpts = ["-o" "LogLevel=ERROR" "-i" "~/.ssh/deploy-taildevourer"];
 
               remoteBuild = true;
 
