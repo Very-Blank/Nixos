@@ -340,6 +340,16 @@
                             path = "/var/lib/quantum/data";
                             config = {
                               defaultEnabled = true;
+
+                              defaultUserScope = "/";
+                              createUserDir = true;
+                              defaultPermissions = {
+                                view = true;
+                                download = true;
+                                create = true;
+                                modify = true;
+                                delete = true;
+                              };
                             };
                           }
                         ];
