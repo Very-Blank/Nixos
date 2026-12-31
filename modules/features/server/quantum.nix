@@ -276,7 +276,6 @@
                 description = ''
                   Additional environment file or files as defined in {manpage}`systemd.exec(5)`.
                   Note that this file needs to be available on the host on which `quantum` is running.
-                  ```
                 '';
               };
 
@@ -319,6 +318,7 @@
                             inStore = false;
                             absolute = true;
                           };
+                          readOnly = true;
                         };
                       };
 
@@ -337,7 +337,7 @@
                       sources = lib.mkOption {
                         default = [
                           {
-                            path = "/data";
+                            path = "/var/lib/quantum/data";
                             config = {
                               defaultEnabled = true;
                             };
@@ -373,6 +373,7 @@
                             };
                           }
                         );
+                        readOnly = true;
                       };
                     };
                   };
@@ -402,13 +403,11 @@
                   Restart = "on-failure";
                   RestartSec = "5s";
 
-                  StateDirectory = "quantum";
+                  StateDirectory = ["quantum" "quantum/data"];
                   StateDirectoryMode = "0700";
 
                   CacheDirectory = "quantum";
                   CacheDirectoryMode = "0700";
-
-                  WorkingDirectory = "/var/lib/quantum";
 
                   EnvironmentFile = cfg.environmentFile;
 
@@ -434,10 +433,7 @@
                   RestrictSUIDSGID = true;
 
                   ProtectSystem = "strict";
-                  ReadWritePaths =
-                    map (s: "-${s.path}") cfg.settings.server.sources
-                    ++ lib.optional (dirOf cfg.settings.server.database.path != "/var/lib/quantum")
-                    (dirOf cfg.settings.server.database.path);
+                  ReadWritePaths = "/var/lib/quantum";
                   ProtectHome = true; # drop if any source lives under /home
                   PrivateTmp = true;
                   ProtectProc = "invisible";
@@ -449,33 +445,6 @@
                   AmbientCapabilities = "";
                   SystemCallArchitectures = "native";
                   SystemCallFilter = ["@system-service" "~@privileged"];
-                };
-              };
-
-              tmpfiles = {
-                settings = {
-                  quantum = lib.mkMerge [
-                    {
-                      "/var/lib/quantum".d = {
-                        inherit (cfg) user group;
-                        mode = "0700";
-                      };
-
-                      "${cfg.settings.server.cacheDir}".d = {
-                        inherit (cfg) user group;
-                        mode = "0700";
-                      };
-                    }
-
-                    (lib.optionalAttrs
-                      (dirOf cfg.settings.server.database.path != "/var/lib/quantum")
-                      {
-                        "${dirOf cfg.settings.server.database.path}".d = {
-                          inherit (cfg) user group;
-                          mode = "0700";
-                        };
-                      })
-                  ];
                 };
               };
             };
