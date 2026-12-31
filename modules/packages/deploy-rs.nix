@@ -3,8 +3,24 @@
   inputs,
   ...
 }: {
-  perSystem = {inputs', ...}: {
-    packages.deploy-rs = inputs'.deploy-rs.packages.deploy-rs;
+  perSystem = {
+    inputs',
+    pkgs,
+    ...
+  }: {
+    packages.deploy-rs = pkgs.symlinkJoin {
+      name = "deploy-rs";
+      paths = [inputs'.deploy-rs.packages.deploy-rs];
+      buildInputs = [pkgs.makeWrapper];
+      postBuild = ''
+        wrapProgram $out/bin/deploy \
+          --add-flag --no-emoji
+      '';
+
+      meta = {
+        mainProgram = "deploy";
+      };
+    };
   };
 
   flake = {
