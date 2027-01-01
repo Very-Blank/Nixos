@@ -262,7 +262,7 @@
           };
 
           vikunja = {
-            environmentFiles = config.sops.secrets."services/vikunja/env".path;
+            environmentFiles = [config.sops.secrets."services/vikunja/env".path];
 
             settings = {
               auth = {
