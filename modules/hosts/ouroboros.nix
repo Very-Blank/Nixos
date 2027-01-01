@@ -22,7 +22,7 @@
         authelia
         vaultwarden
         quantum
-        # vikunja
+        vikunja
       ];
 
       core = {
@@ -75,9 +75,9 @@
           inherit domain;
         };
 
-        # vikunja = {
-        #   inherit domain;
-        # };
+        vikunja = {
+          inherit domain;
+        };
 
         deploy-rs = {
           authorizedKeys = [
