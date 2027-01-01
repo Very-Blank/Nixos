@@ -262,8 +262,6 @@
           };
 
           vikunja = {
-            environmentFiles = [config.sops.secrets."services/vikunja/env".path];
-
             settings = {
               auth = {
                 local = {
@@ -275,11 +273,11 @@
                   providers = {
                     authelia = {
                       name = "Login using authelia";
-                      inherit clientId;
-                      clientSecret.file = config.sops.secrets."services/vikunja/client_secret".path;
-                      authUrl = "https://${config.features.authelia.domain}";
+                      clientid = clientId;
+                      clientsecret.file = config.sops.secrets."services/vikunja/client_secret".path;
+                      authurl = "https://${config.features.authelia.domain}";
                       scope = "openid email profile";
-                      logoutRedirectUrl = "https://${config.features.authelia.domain}/logout";
+                      logouturl = "https://${config.features.authelia.domain}/logout";
                     };
                   };
                 };
