@@ -216,6 +216,11 @@
 
             "services/vikunja/client_secret" = {
               sopsFile = root + /secrets/services/vikunja.yaml;
+
+              owner = config.services.vikunja.user;
+              group = config.services.vikunja.group;
+              mode = "0400";
+
               restartUnits = ["vikunja.service"];
             };
           };
