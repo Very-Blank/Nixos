@@ -81,21 +81,25 @@
             enable = true;
             settings = {
               main = {
+                myhostname = "${cfg.domain.base}";
+                relayhost = ["[smtp.gmail.com]:587"];
+                mydestination = [];
+
                 inet_interfaces = "loopback-only";
 
+                smtpd_tls_mandatory_protocols = ">=TLSv1.2";
                 smtpd_tls_security_level = "encrypt";
-                smtpd_tls_protocols = ">=TLSv1.2";
-                smtpd_tls_cert_file = "${config.security.acme.certs.${cfg.domain.base}.directory}/fullchain.pem";
-                smtpd_tls_key_file = "${config.security.acme.certs.${cfg.domain.base}.directory}/key.pem";
+                smtpd_tls_chain_files = [
+                  "${config.security.acme.certs.${cfg.domain.base}.directory}/key.pem"
+                  "${config.security.acme.certs.${cfg.domain.base}.directory}/fullchain.pem"
+                ];
 
-                relayhost = ["[smtp.gmail.com]:587"];
-
-                smtp_tls_security_level = "verify";
-                smtp_tls_protocols = ">=TLSv1.2";
-                smtp_tls_CAfile = "/etc/ssl/certs/ca-certificates.crt";
+                smtp_tls_mandatory_protocols = ">=TLSv1.2";
+                smtp_tls_security_level = "secure";
 
                 smtp_sasl_auth_enable = "yes";
-                smtp_sasl_security_options = "noanonymous";
+                smtp_sasl_security_options = "noplaintext, noanonymous";
+                smtp_sasl_tls_security_options = "noanonymous";
                 smtp_sasl_password_maps =
                   "texthash:${config.sops.secrets."services/postfix/sasl_passwd".path}";
 
@@ -108,6 +112,7 @@
         networking = {
           hosts = {
             "127.0.0.1" = ["${cfg.domain}"];
+            "::1" = ["${cfg.domain}"];
           };
 
           nftables = {
@@ -120,10 +125,18 @@
                 in ''
                   chain output {
                     type filter hook output priority filter; policy accept;
-                    oifname "lo" tcp dport 25 meta skuid != { ${lib.concatMapStringsSep ", " toString allowedUids} } reject with tcp reset
+                    oifname "lo" tcp dport 25 ct state new meta skuid != { ${lib.concatMapStringsSep ", " toString allowedUids} } reject with tcp reset
                   }
                 '';
               };
+            };
+          };
+        };
+
+        systemd = {
+          services = {
+            postfix = {
+              after = ["acme-finished-${cfg.domain.base}.target"];
             };
           };
         };

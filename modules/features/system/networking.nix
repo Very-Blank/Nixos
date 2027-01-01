@@ -4,6 +4,7 @@
       networking = {
         hostName = config.core.host.name;
         networkmanager.enable = true;
+        nftables.enable = true;
       };
     };
 

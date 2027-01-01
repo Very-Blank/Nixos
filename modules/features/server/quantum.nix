@@ -225,12 +225,12 @@
               };
             };
           };
+        };
 
-          systemd = {
-            services = {
-              quantum = {
-                after = ["authelia-main.service"];
-              };
+        systemd = {
+          services = {
+            quantum = {
+              after = ["authelia-main.service"];
             };
           };
         };
