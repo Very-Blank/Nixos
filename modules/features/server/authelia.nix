@@ -187,7 +187,7 @@
 
                       smtp = {
                         address = cfg.smtp.address;
-                        username = cfg.stmp.username;
+                        username = cfg.smtp.username;
                         sender = "Authelia <${cfg.smtp.username}>";
                         identifier = "${cfg.domain}";
                         subject = "[Authelia] {title}";
@@ -248,7 +248,7 @@
                   RemainAfterExit = true;
                   ExecStart = pkgs.writeShellScript "authelia-init-secrets" ''
                     set -euo pipefail
-                              
+                          
                     umask 077
                     ${lib.getExe' pkgs.coreutils "mkdir"} -p "${cfg.secretsDir}"
                     ${lib.getExe' pkgs.coreutils "chmod"} 0700 "${cfg.secretsDir}"
