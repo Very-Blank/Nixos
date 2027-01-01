@@ -86,14 +86,21 @@
                 sopsFile = root + /secrets/services/authelia-users.yaml;
                 format = "yaml";
                 key = "";
-                owner = "authelia-main";
-                group = "authelia-main";
+
+                owner = config.services.authelia.instances.main.user;
+                group = config.services.authelia.instances.main.group;
                 mode = "0400";
+
                 restartUnits = ["authelia-main.service"];
               };
 
               "services/authelia/smtp_password" = {
                 sopsFile = root + /secrets/services/authelia.yaml;
+
+                owner = config.services.authelia.instances.main.user;
+                group = config.services.authelia.instances.main.group;
+                mode = "0400";
+
                 restartUnits = ["authelia-main.service"];
               };
             };
@@ -248,7 +255,7 @@
                   RemainAfterExit = true;
                   ExecStart = pkgs.writeShellScript "authelia-init-secrets" ''
                     set -euo pipefail
-                          
+                        
                     umask 077
                     ${lib.getExe' pkgs.coreutils "mkdir"} -p "${cfg.secretsDir}"
                     ${lib.getExe' pkgs.coreutils "chmod"} 0700 "${cfg.secretsDir}"
