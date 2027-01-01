@@ -45,6 +45,22 @@
               };
             };
           };
+
+          services = {
+            vikunja = {
+              user = lib.mkOption {
+                type = lib.types.str;
+                default = "vikunja";
+                description = "User account under which Vikunja runs.";
+              };
+
+              group = lib.mkOption {
+                type = lib.types.str;
+                default = "vikunja";
+                description = "Group under which Vikunja runs.";
+              };
+            };
+          };
         };
 
         config = let
@@ -58,6 +74,63 @@
               database = {
                 type = "sqlite";
                 path = "/var/lib/vikunja/vikunja.sqlite3";
+              };
+            };
+          };
+
+          users = {
+            users = {
+              vikunja = {
+                isSystemUser = true;
+                group = "vikunja";
+              };
+            };
+
+            groups.vikunja = {};
+          };
+
+          systemd = {
+            services = {
+              vikunja = {
+                serviceConfig = {
+                  DynamicUser = lib.mkForce false;
+                  User = config.services.vikunja.user;
+                  Group = config.services.vikunja.group;
+                  UMask = "0077";
+
+                  StateDirectoryMode = "0700";
+
+                  NoNewPrivileges = true;
+                  PrivateDevices = true;
+                  DevicePolicy = "closed";
+                  ProtectKernelTunables = true;
+                  ProtectKernelModules = true;
+                  ProtectKernelLogs = true;
+                  ProtectControlGroups = true;
+                  ProtectClock = true;
+                  ProtectHostname = true;
+                  MemoryDenyWriteExecute = true;
+                  LockPersonality = true;
+                  RestrictAddressFamilies = [
+                    "AF_UNIX"
+                    "AF_INET"
+                    "AF_INET6"
+                  ];
+                  RestrictNamespaces = true;
+                  RestrictRealtime = true;
+                  RestrictSUIDSGID = true;
+                  RemoveIPC = true;
+
+                  ProtectSystem = "strict";
+                  ProtectHome = true;
+                  PrivateTmp = true;
+                  ProtectProc = "invisible";
+                  ProcSubset = "pid";
+                  CapabilityBoundingSet = "";
+                  AmbientCapabilities = "";
+                  SystemCallArchitectures = "native";
+                  SystemCallFilter = ["@system-service" "~@privileged"];
+                };
               };
             };
           };
@@ -197,7 +270,7 @@
 
                 openid = {
                   enabled = true;
-                  provides = [
+                  providers = [
                     {
                       name = "Login using authelia";
                       inherit clientId;
@@ -214,14 +287,14 @@
         };
       };
 
-      vikunjaPersistent = {
+      vikunjaPersistent = {config, ...}: {
         preservation = {
           preserveAt."/persistent" = {
             directories = [
               {
                 directory = "/var/lib/vikunja";
-                user = "vikunja";
-                group = "vikunja";
+                user = config.services.vikunja.user;
+                group = config.services.vikunja.group;
                 mode = "0700";
               }
             ];
