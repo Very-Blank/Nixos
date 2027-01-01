@@ -52,19 +52,9 @@
         config = let
           cfg = config.features.quantum;
         in {
-          sops = {
-            secrets = {
-              "services/quantum/env" = {
-                sopsFile = root + /secrets/services/quantum.yaml;
-                restartUnits = ["quantum.service"];
-              };
-            };
-          };
-
           services = {
             quantum = {
               enable = true;
-              environmentFile = config.sops.secrets."services/quantum/env".path;
               settings = {
                 http = {
                   trustProxyHeaders = true;
@@ -163,6 +153,11 @@
               mode = "0400";
               restartUnits = ["authelia-main.service"];
             };
+
+            "services/quantum/env" = {
+              sopsFile = root + /secrets/services/quantum.yaml;
+              restartUnits = ["quantum.service"];
+            };
           };
         };
 
@@ -207,6 +202,8 @@
           };
 
           quantum = {
+            environmentFile = config.sops.secrets."services/quantum/env".path;
+
             settings = {
               auth = {
                 methods = {

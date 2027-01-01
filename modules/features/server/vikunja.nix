@@ -130,10 +130,17 @@
           secrets = {
             "services/authelia/oidc_vikunja_secret" = {
               sopsFile = root + /secrets/services/authelia.yaml;
+
               owner = config.services.authelia.instances.main.user;
               group = config.services.authelia.instances.main.group;
               mode = "0400";
+
               restartUnits = ["authelia-main.service"];
+            };
+
+            "services/vikunja/env" = {
+              sopsFile = root + /secrets/services/vikunja.yaml;
+              restartUnits = ["vikunja.service"];
             };
           };
         };
@@ -179,6 +186,8 @@
           };
 
           vikunja = {
+            environmentFile = config.sops.secrets."services/vikunja/env".path;
+
             settings = {
               auth = {
                 local = {
@@ -191,7 +200,7 @@
                     {
                       name = "Login using authelia";
                       inherit clientId;
-                      clientSecret = "\${FILEBROWSER_OIDC_CLIENT_SECRET}"; # From secrets/services/quantum.yaml
+                      clientSecret = "\${VIKUNJA_OIDC_CLIENT_SECRET}"; # From secrets/services/vikunja.yaml
                       authUrl = "https://${config.features.authelia.domain}";
                       scope = "openid email profile";
                       logoutRedirectUrl = "https://${config.features.authelia.domain}/logout";
