@@ -68,6 +68,8 @@
         in {
           services = {
             vikunja = {
+              enable = true;
+
               frontendScheme = "https";
               frontendHostname = "${cfg.domain}";
               address = "127.0.0.1";
