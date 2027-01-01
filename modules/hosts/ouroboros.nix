@@ -61,6 +61,10 @@
 
         authelia = {
           inherit domain;
+          smtp = {
+            address = "submission://smtp.gmail.com:587";
+            username = "taildevourer.notify@gmail.com";
+          };
         };
 
         vaultwarden = {

@@ -46,6 +46,16 @@
                   };
               };
 
+              smtp = {
+                address = lib.mkOption {
+                  type = lib.types.nonEmptyStr;
+                };
+
+                username = lib.mkOption {
+                  type = lib.types.nonEmptyStr;
+                };
+              };
+
               secretsDir = lib.mkOption {
                 type = lib.types.pathWith {
                   inStore = false;
@@ -81,6 +91,11 @@
                 mode = "0400";
                 restartUnits = ["authelia-main.service"];
               };
+
+              "services/authelia/smtp_password" = {
+                sopsFile = root + /secrets/services/authelia.yaml;
+                restartUnits = ["authelia-main.service"];
+              };
             };
           };
 
@@ -100,6 +115,10 @@
                     jwtSecretFile = "${cfg.secretsDir}/jwt.key";
                     oidcHmacSecretFile = lib.mkIf oidcUsed "${cfg.secretsDir}/oidc-hmac.key";
                     oidcIssuerPrivateKeyFile = lib.mkIf oidcUsed "${cfg.secretsDir}/oidc-issuer.key";
+                  };
+
+                  environmentVariables = {
+                    AUTHELIA_NOTIFIER_SMTP_PASSWORD_FILE = config.sops.secrets."services/authelia/smtp_password".path;
                   };
 
                   settings = {
@@ -164,8 +183,11 @@
                     };
 
                     notifier = {
-                      filesystem = {
-                        filename = "/var/lib/authelia-main/notification.txt";
+                      smtp = {
+                        address = cfg.smtp.address;
+                        username = cfg.stmp.username;
+                        sender = "Authelia <${cfg.smtp.username}>";
+                        identifier = "${cfg.domain}";
                       };
                     };
 
@@ -223,7 +245,7 @@
                   RemainAfterExit = true;
                   ExecStart = pkgs.writeShellScript "authelia-init-secrets" ''
                     set -euo pipefail
-                                      
+                          
                     umask 077
                     ${lib.getExe' pkgs.coreutils "mkdir"} -p "${cfg.secretsDir}"
                     ${lib.getExe' pkgs.coreutils "chmod"} 0700 "${cfg.secretsDir}"
