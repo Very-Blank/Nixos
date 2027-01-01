@@ -77,6 +77,38 @@
                 type = "sqlite";
                 path = "/var/lib/vikunja/vikunja.sqlite3";
               };
+
+              settings = {
+                service = {
+                  enableregistration = false;
+
+                  enableemailreminders = false;
+
+                  enablelinksharing = false;
+                  enablepublicteams = false;
+                  enablecaldav = false;
+                };
+
+                sentry = {
+                  enabled = false;
+                  frontendenabled = false;
+                };
+
+                backgrounds = {
+                  providers = {
+                    unsplash = {
+                      enabled = false;
+                    };
+                  };
+                };
+
+                defaultsettings = {
+                  avatar_provider = "initials";
+                  discoverable_by_name = false;
+                  discoverable_by_email = false;
+                  email_reminders_enabled = false;
+                };
+              };
             };
           };
 
@@ -286,6 +318,14 @@
                     };
                   };
                 };
+              };
+            };
+          };
+
+          systemd = {
+            services = {
+              vikunja = {
+                after = ["authelia-main.service"];
               };
             };
           };
