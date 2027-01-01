@@ -100,7 +100,8 @@
                     client_body_buffer_size 20m;
                     proxy_next_upstream error timeout invalid_header http_500 http_502 http_503; ## Timeout if the real server is dead.
                     proxy_redirect  http://  $scheme://;
-                    proxy_http_version 1.1;
+                    # proxyWebsockets sets this:
+                    # proxy_http_version 1.1;
                     proxy_buffers 64 256k;
 
                     ## Advanced Proxy Configuration
