@@ -321,12 +321,12 @@
               };
             };
           };
+        };
 
-          systemd = {
-            services = {
-              vikunja = {
-                after = ["authelia-main.service"];
-              };
+        systemd = {
+          services = {
+            vikunja = {
+              after = ["authelia-main.service"];
             };
           };
         };

@@ -153,7 +153,9 @@
 
           users = {
             users = {
-              "nginx".extraGroups = ["acme"];
+              nginx.extraGroups = [
+                config.security.acme.certs.${cfg.domain}.group
+              ];
             };
           };
         };

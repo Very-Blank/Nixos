@@ -225,6 +225,14 @@
               };
             };
           };
+
+          systemd = {
+            services = {
+              quantum = {
+                after = ["authelia-main.service"];
+              };
+            };
+          };
         };
       };
 
