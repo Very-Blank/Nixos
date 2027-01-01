@@ -214,7 +214,7 @@
               restartUnits = ["authelia-main.service"];
             };
 
-            "services/vikunja/env" = {
+            "services/vikunja/client_secret" = {
               sopsFile = root + /secrets/services/vikunja.yaml;
               restartUnits = ["vikunja.service"];
             };
@@ -243,7 +243,7 @@
                           require_pkce = false;
                           pkce_challenge_method = "";
                           redirect_uris = [
-                            "https://${cfg.domain}/api/auth/oidc/callback"
+                            "https://${cfg.domain}/auth/openid/authelia"
                           ];
                           scopes = ["openid" "profile" "email"];
 
@@ -272,16 +272,16 @@
 
                 openid = {
                   enabled = true;
-                  providers = [
-                    {
+                  providers = {
+                    authelia = {
                       name = "Login using authelia";
                       inherit clientId;
-                      clientSecret = "\${VIKUNJA_OIDC_CLIENT_SECRET}"; # From secrets/services/vikunja.yaml
+                      clientSecret.file = config.sops.secrets."services/vikunja/client_secret".path;
                       authUrl = "https://${config.features.authelia.domain}";
                       scope = "openid email profile";
                       logoutRedirectUrl = "https://${config.features.authelia.domain}/logout";
-                    }
-                  ];
+                    };
+                  };
                 };
               };
             };
