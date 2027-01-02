@@ -49,6 +49,12 @@
             cfg.allowedUsers;
         in [
           {
+            assertion = config.security.acme.certs."${cfg.domain.base}" != {};
+          }
+          {
+            assertion = lib.elem "*.${cfg.domain.base}" config.security.acme.certs."${cfg.domain.base}".extraDomainNames;
+          }
+          {
             assertion = missingUsers == [];
             message = ''
               References non-existent user(s): ${lib.concatStringsSep ", " missingUsers}.
@@ -66,11 +72,6 @@
           secrets = {
             "services/postfix/sasl_passwd" = {
               sopsFile = root + /secrets/services/postfix.yaml;
-
-              owner = config.services.postfix.user;
-              group = config.services.postfix.group;
-              mode = "0400";
-
               restartUnits = ["postfix.service"];
             };
           };
@@ -81,29 +82,44 @@
             enable = true;
             settings = {
               main = {
-                myhostname = "${cfg.domain.base}";
+                mydomain = cfg.domain.base;
+                myhostname = "${cfg.domain}";
+                myorigin = "$mydomain";
+
                 relayhost = ["[smtp.gmail.com]:587"];
-                mydestination = [];
+                mydestination = ["$myhostname" "localhost"];
+                local_transport = "error:5.1.1 Local mail delivery is disabled";
 
                 inet_interfaces = "loopback-only";
+                mynetworks = ["127.0.0.0/8" "[::1]/128"];
+                smtpd_relay_restrictions = ["permit_mynetworks" "reject"];
+                smtpd_forbid_bare_newline_exclusions = [];
+                smtpd_hide_client_session = true;
 
-                smtpd_tls_mandatory_protocols = ">=TLSv1.2";
                 smtpd_tls_security_level = "encrypt";
+                smtpd_tls_mandatory_protocols = ">=TLSv1.2";
+                smtpd_tls_mandatory_ciphers = "high";
+                smtpd_tls_mandatory_exclude_ciphers = "aNULL";
                 smtpd_tls_chain_files = [
-                  "${config.security.acme.certs.${cfg.domain.base}.directory}/key.pem"
-                  "${config.security.acme.certs.${cfg.domain.base}.directory}/fullchain.pem"
+                  "${config.security.acme.certs.${cfg.domain.base}.directory}/full.pem"
                 ];
 
-                smtp_tls_mandatory_protocols = ">=TLSv1.2";
                 smtp_tls_security_level = "secure";
+                smtp_tls_mandatory_protocols = ">=TLSv1.2";
+                smtp_tls_mandatory_ciphers = "high";
+                smtp_tls_secure_cert_match = "nexthop";
+                tls_required_enable = false;
+                requiretls_enable = false;
 
-                smtp_sasl_auth_enable = "yes";
-                smtp_sasl_security_options = "noplaintext, noanonymous";
-                smtp_sasl_tls_security_options = "noanonymous";
+                smtp_sasl_auth_enable = true;
+                smtp_sasl_tls_verified_security_options = "noanonymous";
                 smtp_sasl_password_maps =
                   "texthash:${config.sops.secrets."services/postfix/sasl_passwd".path}";
 
+                authorized_flush_users = ["root"];
+                authorized_mailq_users = ["root"];
                 authorized_submit_users = ["root"];
+                notify_classes = [];
               };
             };
           };
@@ -125,7 +141,13 @@
                 in ''
                   chain output {
                     type filter hook output priority filter; policy accept;
-                    oifname "lo" tcp dport 25 ct state new meta skuid != { ${lib.concatMapStringsSep ", " toString allowedUids} } reject with tcp reset
+                    oifname "lo" tcp dport 25 meta skuid { ${lib.concatMapStringsSep ", " toString allowedUids} } accept
+                    oifname "lo" tcp dport 25 reject with tcp reset
+                  }
+
+                  chain input {
+                    type filter hook input priority filter; policy accept;
+                    iifname != "lo" tcp dport 25 drop
                   }
                 '';
               };
@@ -136,15 +158,8 @@
         systemd = {
           services = {
             postfix = {
-              after = ["acme-finished-${cfg.domain.base}.target"];
-            };
-          };
-        };
-
-        users = {
-          users = {
-            postfix = {
-              extraGroups = [config.security.acme.certs.${cfg.domain.base}.group];
+              after = ["nftables.service" "acme-${cfg.domain.base}.service"];
+              bindsTo = ["nftables.service"];
             };
           };
         };
